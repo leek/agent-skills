@@ -438,7 +438,7 @@ pending='.statusCheckRollup = [
 fixtures; run state 7
 eq "snapshot exit" "$rc" 0
 p=$(echo "$out" | jq -c '.[0]')
-eq "snapshot keys" "$(echo "$p" | jq -c 'keys')" '["base","bot_reactions","checks_failed","checks_pending","code_review","cross_repo","draft","head","head_pushed_at","head_sha","maintainer_can_modify","merge_danger","merge_state","mergeable","number","repo","requested_reviewers","review","reviews_owed","rounds","stacked_above","state","threads_open","title","unchecked","url"]'
+eq "snapshot keys" "$(echo "$p" | jq -c 'keys')" '["base","bot_modes","bot_reactions","checks_failed","checks_pending","code_review","cross_repo","draft","head","head_pushed_at","head_sha","maintainer_can_modify","merge_danger","merge_state","mergeable","number","repo","requested_reviewers","review","reviews_owed","rounds","stacked_above","state","threads_open","title","unchecked","url"]'
 eq "snapshot facts" "$(echo "$p" | jq -c '[.number,.state,.draft,.head,.head_sha,.base,.mergeable,.merge_state,.review,.cross_repo,.maintainer_can_modify]')" '[7,"OPEN",false,"feat/export","aaa111","main","MERGEABLE","BLOCKED","REVIEW_REQUIRED",false,false]'
 eq "snapshot code_review absent" "$(echo "$p" | jq -c '.code_review')" null
 eq "snapshot checks_failed" "$(echo "$p" | jq -c '.checks_failed')" '[{"name":"tests","link":"https://github.com/o/r/actions/runs/1/job/11"},{"name":"ci/external","link":"https://ci.example/9"}]'
@@ -543,6 +543,22 @@ fixtures; echo "[{\"event\":\"reviewed\",\"submitted_at\":\"2026-01-10T00:06:00Z
   {\"event\":\"reviewed\",\"submitted_at\":\"2026-01-11T00:07:00Z\",\"commit_id\":\"old2\",\"user\":$cdx}]" > "$GH_FIX/timeline.json"; run state 7 --in-flight --no-required
 eq "push reviewer owes head" "$rc $(echo "$out" | jq -c '.[0].counted')" '1 ["owed Copilot: reviewed earlier pushes, not aaa111"]'
 ok "state --in-flight: reviews owed from the timeline"
+
+# Copilot's mode comes from the base branch ruleset when one is set; every other bot's from the timeline.
+rule() { jq -c --argjson on "$1" '.data.repository.ref = {rules: {nodes: [{type: "COPILOT_CODE_REVIEW", parameters: {reviewOnPush: $on}}]}}' "$GH_FIX/detail.json" > "$work/d.json" && mv "$work/d.json" "$GH_FIX/detail.json"; }
+two_cop="[{\"event\":\"reviewed\",\"submitted_at\":\"2026-01-10T00:06:00Z\",\"commit_id\":\"old1\",\"user\":$cop},
+  {\"event\":\"reviewed\",\"submitted_at\":\"2026-01-11T00:06:00Z\",\"commit_id\":\"old2\",\"user\":$cop}]"
+fixtures; rule false; echo "$two_cop" > "$GH_FIX/timeline.json"; run state 7 --in-flight --no-required
+eq "once by ruleset owes nothing" "$rc" 0
+fixtures; rule true; echo "[{\"event\":\"reviewed\",\"submitted_at\":\"2026-01-10T00:06:00Z\",\"commit_id\":\"old1\",\"user\":$cop}]" > "$GH_FIX/timeline.json"; run state 7 --in-flight --no-required
+eq "each push by ruleset owes head after one review" "$rc $(echo "$out" | jq -c '.[0].counted')" '1 ["owed Copilot: ruleset reviews each push, not aaa111 yet"]'
+fixtures; rule false; echo "$two_cop" > "$GH_FIX/timeline.json"; run state 7; p=$(echo "$out" | jq -c '.[0].bot_modes')
+eq "mode from ruleset" "$p" '[{"reviewer":"Copilot","mode":"once","from":"ruleset"}]'
+fixtures; echo "[{\"event\":\"reviewed\",\"submitted_at\":\"2026-01-11T00:07:00Z\",\"commit_id\":\"old2\",\"user\":$cdx}]" > "$GH_FIX/timeline.json"; run state 7
+eq "one review is unknown" "$(echo "$out" | jq -c '.[0].bot_modes')" '[{"reviewer":"chatgpt-codex-connector[bot]","mode":"unknown","from":"timeline"}]'
+fixtures; rule true; run state 7
+eq "ruleset mode before any review" "$(echo "$out" | jq -c '.[0].bot_modes')" '[{"reviewer":"Copilot","mode":"each-push","from":"ruleset"}]'
+ok "state: each bot's review mode, from the ruleset or the timeline"
 
 fixtures; printf '[{"id":4,"timestamp":"%s","activity_type":"push","after":"aaa111"}]\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" > "$GH_FIX/activity.json"; run state 7 --in-flight --no-required
 eq "settling" "$rc $(echo "$out" | jq -c '.[0].counted | length')" '1 1'

@@ -22,7 +22,7 @@ your reply + resolve is the record.
 ## Watch the reviewers
 
 A review is in flight while a requested reviewer has not submitted, a bot shows it is
-running, a bot that reviews every push has not reviewed the head, or the PR was
+running, a bot in each-push mode has not reviewed the head, or the PR was
 pushed, opened, or marked ready under two minutes ago. One read checks all of it; run it from the repo:
 
 ```bash

@@ -53,7 +53,8 @@ rest: the findings that live outside inline threads.
 
 The snapshot ([Gather](#gather)) holds them: `requested_reviewers` (unsubmitted),
 `bot_reactions` (`{user, content}`), `reviews_owed` (`{reviewer, why}`, read from the
-PR timeline), `head_pushed_at`, and `checks_pending` (every unfinished check, by name).
+PR timeline), `bot_modes` (`{reviewer, mode, from}`, see [Review modes](#review-modes)),
+`head_pushed_at`, and `checks_pending` (every unfinished check, by name).
 
 `checks_pending` lists CI too. Only a review bot's own check counts as a review in
 flight; ignore the rest for that purpose. Required human approvals are checked
@@ -82,11 +83,34 @@ run it once more in the foreground; failing again,
 the reviewers' state is unknown, which is the cap too). Its `detail` names what was
 still running in `counted`.
 
+### Review modes
+
+Each review bot runs in one of two modes, set per repository, and a repository can change
+it at any time:
+
+- **each-push**: the bot reviews the PR when it opens and again after every push. A fix
+  push buys another round from it. Resolve completed fixes before pushing (step 5); after
+  the final allowed batch, merge and let the late-review sweep collect that run, carrying
+  its findings instead of buying another push.
+- **once**: the bot reviews when the PR opens (or leaves draft) and then only when someone
+  asks. After a fix push it stays silent; that silence is the mode, not a stalled review.
+  The fix commits get no bot review, so step 5's pre-push review is their only review.
+
+`bot_modes` says which mode each bot is in. Copilot's comes from the base branch's
+Copilot code review rule (`review_on_push`, `from: "ruleset"`), the one setting GitHub
+exposes. Every other bot's (Codex, `claude[bot]`, Gemini) lives in that bot's own
+settings, so it comes from the PR's timeline, as Copilot's does when the base branch
+has no such rule: `each-push` once it has reviewed two
+commits, `unknown` after one. Codex's "Reviews are triggered when you…" note is the same
+text in both modes; never read the mode from it. Treat `unknown` as `once` for planning,
+and let the wait's running signals catch a bot that does start: each starts up to a
+minute after a push, inside the settle window. A once-mode bot that a human re-triggered
+(`@codex review`, or leaving draft a second time) reads as `each-push` from then on, so
+a wait can spend its cap on a bot that never comes. When the cap names a bot owed only
+by `reviewed earlier pushes`, report it as possibly once-mode, not as running. Once-mode is never a reason to re-request a review or post `@codex review`.
+
 Verified bot behaviour (2026-10):
 
-- **Both bots review every push**, starting up to a minute after it. Resolve completed
-  fixes before pushing (step 5); after the final allowed batch, merge and let the
-  late-review sweep collect that run, carrying its findings instead of buying another push.
 - **Codex** (`chatgpt-codex-connector[bot]`) reacts with `eyes` while a review runs. It
   reacts `+1` when it finishes with no findings, and posts review comments when it has
   some. Its `<!-- codex-pull-request-review-summary -->` issue comment, edited in place,
@@ -95,8 +119,9 @@ Verified bot behaviour (2026-10):
   `"security_review"` beside it has the same shape and stays null until Codex starts
   one. `reviews_owed` counts a running security review too, so the one wait covers
   both; never write a second wait for it. (2026-11)
-- **Copilot** (`copilot-pull-request-reviewer[bot]`, `Copilot` in the timeline) is
-  re-requested on each push and submits a `COMMENTED` review, whose `commit_id` is the
+- **Copilot** (`copilot-pull-request-reviewer[bot]`, `Copilot` in the timeline) in
+  each-push mode is re-requested on each push, about a minute after it; in once mode only
+  on opening (2026-12). Either way it submits a `COMMENTED` review, whose `commit_id` is the
   commit it reviewed. Its pending request was seen in the issue timeline but not in
   `reviewRequests`: a merge on 2026-11-14 read "no requested reviewers" while Copilot's
   review was a minute out. `reviews_owed` reads the timeline for that reason.

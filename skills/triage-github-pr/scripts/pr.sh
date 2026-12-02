@@ -29,8 +29,12 @@
 #                        a request with no later review or removal (Copilot's pending request
 #                        was seen here but not in requested_reviewers, 2026-11-14); a Codex
 #                        review-state comment whose code review is not finished or unreadable,
-#                        or whose security review is started and not finished; a bot that reviewed
-#                        2+ commits of this PR but not the head
+#                        or whose security review is started and not finished; a bot in each-push
+#                        mode (bot_modes) that has reviewed this PR but not the head
+#   bot_modes            [{reviewer, mode, from}] each review bot's trigger mode: "each-push" or "once"
+#                        from the base branch's Copilot code review rule (from: "ruleset"), else
+#                        "each-push" when the bot reviewed 2+ commits of this PR (from: "timeline"),
+#                        else "unknown" (one review so far); null when the timeline read failed
 #   head_pushed_at       when the push that made the head landed (activity feed), or null
 #   checks_failed        [{name, link}]           failed, errored, cancelled, timed out, or never started
 #   checks_pending       [{name, required}]       not finished yet; required is null when unknown
@@ -253,17 +257,20 @@ cmd_state() {
     fi
     repo=$(jq -r '.url | split("/") | .[3] + "/" + .[4]' "$tmp/pr.json")
     head=$(jq -r '.headRefName' "$tmp/pr.json")
+    base=$(jq -r '.baseRefName' "$tmp/pr.json")
     : > "$tmp/unchecked"
 
     # Repo settings, the PRs stacked on this head, and which checks are required: one query,
     # paginated over the check contexts (gh prints one JSON object per page; a PR can carry
     # more than 100 contexts, and a required one past the first page must not be dropped).
     # shellcheck disable=SC2016  # $owner and friends are GraphQL variables, not shell ones
-    if ! gh api graphql --paginate -f owner="${repo%/*}" -f repo="${repo#*/}" -F pr="$n" -f head="$head" -f query='
-query($owner: String!, $repo: String!, $pr: Int!, $head: String!, $endCursor: String) {
+    if ! gh api graphql --paginate -f owner="${repo%/*}" -f repo="${repo#*/}" -F pr="$n" -f head="$head" -f base="refs/heads/$base" -f query='
+query($owner: String!, $repo: String!, $pr: Int!, $head: String!, $base: String!, $endCursor: String) {
   repository(owner: $owner, name: $repo) {
     nameWithOwner deleteBranchOnMerge mergeCommitAllowed squashMergeAllowed rebaseMergeAllowed
     defaultBranchRef { name }
+    ref(qualifiedName: $base) { rules(first: 100) { nodes { type
+      parameters { ... on CopilotCodeReviewParameters { reviewOnPush } } } } }
     pullRequests(baseRefName: $head, states: OPEN, first: 100) { nodes { number } }
     pullRequest(number: $pr) { statusCheckRollup { contexts(first: 100, after: $endCursor) {
       totalCount pageInfo { hasNextPage endCursor }
@@ -347,9 +354,26 @@ query($owner: String!, $repo: String!, $pr: Int!, $head: String!, $endCursor: St
       #  requested: a review request with no later review by that reviewer (any human review for a
       #             team) and no later removal. Copilot shows here, not in reviewRequests.
       #  running:   Codex review-state comment whose status is not finished.
-      #  head:      a bot that reviewed two or more commits of this PR (it reviews pushes) and has
-      #             not reviewed the head.
-      def owed($tl; $head):
+      #  head:      a bot in each-push mode (bot_modes) that has reviewed this PR, but not its head.
+      def is_copilot: test("^(Copilot|copilot-pull-request-reviewer(\\[bot\\])?)$");
+      # The trigger mode of each review bot: "each-push" or "once" from the base branch ruleset (Copilot),
+      # else "each-push" from the timeline when it reviewed two or more commits, else "unknown".
+      def bot_modes($tl; $cop):
+        if $tl == null then null else
+        ($tl | codex_state) as $cx
+        | ([$tl[] | select(.event == "reviewed" and .user.type == "Bot") | {id: (.user.id | tostring), login: .user.login, c: .commit_id}]
+           + (if $cx.state.commit_sha and $cx.state.status == "completed"
+              then [{id: ($cx.user.id | tostring), login: $cx.user.login, c: $cx.state.commit_sha}] else [] end)
+           | group_by(.id)
+           | map({reviewer: .[0].login, commits: (map(.c) | unique)}
+                 | if (.reviewer | is_copilot) and $cop != null
+                   then .mode = (if $cop then "each-push" else "once" end) | .from = "ruleset"
+                   elif (.commits | length) >= 2 then .mode = "each-push" | .from = "timeline"
+                   else .mode = "unknown" | .from = "timeline" end))
+        | if $cop != null and (map(.reviewer | is_copilot) | any | not)
+          then . + [{reviewer: "Copilot", commits: [], mode: (if $cop then "each-push" else "once" end), from: "ruleset"}]
+          else . end end;
+      def owed($tl; $head; $cop):
         if $tl == null then null else
         def key: if .requested_team then "team:\(.requested_team.slug)" else ((.requested_reviewer // .user).id | tostring) end;
         ($tl | codex_state) as $cx
@@ -364,19 +388,18 @@ query($owner: String!, $repo: String!, $pr: Int!, $head: String!, $endCursor: St
              then [{reviewer: $cx.user.login, why: "\($cx.state.status) on \($cx.state.commit_sha // "?" | .[0:7])"}] else [] end)
           + (if $cx.security.status and ($cx.security.status | unfinished)
              then [{reviewer: "\($cx.user.login) security", why: "security review \($cx.security.status) on \($cx.security.commit_sha // "?" | .[0:7])"}] else [] end)
-          + ([$tl[] | select(.event == "reviewed" and .user.type == "Bot") | {id: (.user.id | tostring), login: .user.login, c: .commit_id}]
-             + (if $cx.state.commit_sha and $cx.state.status == "completed"
-                then [{id: ($cx.user.id | tostring), login: $cx.user.login, c: $cx.state.commit_sha}] else [] end)
-             | group_by(.id)
-             | map(select((map(.c) | unique) as $cs | ($cs | length) >= 2 and ($cs | index($head) | not)))
-             | map({reviewer: .[0].login, why: "reviewed earlier pushes, not \($head[0:7])"}))
+          + [bot_modes($tl; $cop)[] | select(.mode == "each-push" and (.commits | length) > 0 and (.commits | index($head) | not))
+             | {reviewer, why: (if .from == "ruleset" then "ruleset reviews each push, not \($head[0:7]) yet"
+                                else "reviewed earlier pushes, not \($head[0:7])" end)}]
         | unique_by(.reviewer) end;
       ($d[0].data.repository) as $r
       | (if $r then [$r.pullRequest.statusCheckRollup.contexts.nodes[]? | {name: (.name // .context), required: .isRequired}] else null end) as $req
       | def required($n): if $req == null then null
           else ([$req[] | select(.name == $n) | .required] | if length == 0 then null else any end) end;
         [.reviewRequests[]? | (.login // .slug // .name)] as $reviewers
-      | owed($timeline[0]; .headRefOid) as $owed
+      | (if $r == null then null else [$r.ref.rules.nodes[]? | select(.type == "COPILOT_CODE_REVIEW") | .parameters.reviewOnPush]
+         | if length == 0 then null else any end end) as $cop
+      | owed($timeline[0]; .headRefOid; $cop) as $owed
       # Bots start on a push, on opening, and on leaving draft: settle from the latest of the three.
       | ([$pushed[0], .createdAt, ($timeline[0] // [] | map(select(.event == "ready_for_review") | .created_at) | max)]
          | map(select(. != null)) | max
@@ -400,6 +423,7 @@ query($owner: String!, $repo: String!, $pr: Int!, $head: String!, $endCursor: St
            requested_reviewers: $reviewers,
            bot_reactions: $reactions[0],
            reviews_owed: $owed,
+           bot_modes: (bot_modes($timeline[0]; $cop) | if . == null then null else map({reviewer, mode, from}) end),
            head_pushed_at: $pushed[0],
            checks_failed: [.statusCheckRollup[]? | select(outcome | IN("FAILURE", "CANCELLED", "TIMED_OUT", "ERROR", "ACTION_REQUIRED", "STARTUP_FAILURE", "STALE"))
                            | {name: (.name // .context), link: (.detailsUrl // .targetUrl // null)}],

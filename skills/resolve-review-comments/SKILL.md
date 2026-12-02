@@ -115,7 +115,10 @@ confirm), every reply is posted, and `git status` is clean.
 
 ## 7. Wait for CI and the re-review
 
-The push triggers CI and a fresh review from every bot. Wait for both where the harness
+The push triggers CI and a fresh review from every bot set to review each push. A bot set
+to review once stays silent, so the reviewer watch clears about two minutes after the push
+and no new thread from it is the expected result (see
+[review modes](../triage-github-pr/references/gh-mechanics.md#review-modes)). Wait for both where the harness
 can: `gh pr checks <n> --watch` and the reviewer watch from the references file, each as
 a background command. The reviewer watch, not a fixed sleep, says when the bots are done:
 they start up to a minute after the push and take 5–15 minutes. Without background

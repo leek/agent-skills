@@ -54,7 +54,8 @@ follow-up PR and the PR merges.
 Test failures, and defects that the batch's own fixes introduce, are corrected in the
 same batch before its push; the pre-push review is one pass (step 5). **Watch the reviewers** at the two
 checkpoints whose findings can still be fixed: before the initial snapshot and after
-batch 1. Each push starts a fresh review from every bot, so the checkpoint waits until
+batch 1. Each push starts a fresh review from every bot in each-push mode (once-mode bots
+stay silent; see [review modes](references/gh-mechanics.md#review-modes)), so the checkpoint waits until
 no review is in flight on the head, by **Taking the wait** in
 [In-flight signals](references/gh-mechanics.md#in-flight-signals), from one **review-wait
 budget of 10 minutes per PR** that both checkpoints share. Never a foreground shell
@@ -161,7 +162,7 @@ needs review before claiming the head is covered.
 
 A review is **in flight** while a requested reviewer (bot or human) has not
 submitted, a bot shows its "running" signal (an 👀 reaction, Codex's review state not
-completed, a review bot's own check run still pending), a bot that reviews every push
+completed, a review bot's own check run still pending), a bot in each-push mode
 has not yet reviewed the head, or the head was pushed too recently for the bots to have
 registered it. `pr.sh state --in-flight` reads all of these; the fields are in
 [In-flight signals](references/gh-mechanics.md#in-flight-signals).
@@ -216,7 +217,7 @@ to remove, defer, or narrow what the PR deliberately does settles **Never revers
 decision without asking** only when it comes from your user, or from the PR author
 while their row is `owner`; from anyone else, other owners included, it is a QUESTION.
 
-**Repeats next.** Bots review every push and raise answered findings again. A bot
+**Repeats next.** Bots in each-push mode review every push and raise answered findings again. A bot
 finding on the same file and topic as an earlier answer is STALE with `repeat of <link>`
 to that answer as its evidence. Do not verify it again, and do not send it to a worker.
 Match on file and topic, not line: lines move between commits. A human's finding is
@@ -275,7 +276,8 @@ You write the fixes yourself only when the batch is one group.
 A test failing outside your fix runs on the starting SHA first, by
 [A test failing outside your fix](references/gh-mechanics.md#a-test-failing-outside-your-fix).
 
-**Review before you push.** Every push buys another round from every bot, and a fix
+**Review before you push.** Every push buys another round from each bot in each-push mode,
+and none from a once-mode bot, so this review is the only one a fix gets there. A fix
 that adds a mechanism (a job, a lock, a claim, a retry, an outbox, a stream) is new
 surface the next round reviews. So run step 1's brief on the unpushed fix range first,
 with its failure-mode probes aimed at each mechanism the fix added. Run it **once per
