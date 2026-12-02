@@ -1,5 +1,9 @@
 #!/usr/bin/env python3
-"""PreToolUse guard entrypoint for read-only plugin agents.
+"""PreToolUse guard entrypoint for read-only plugin agents, plus the merged-PR push guard.
+
+For every caller, a shell `git push` to a branch whose pull request is already merged is
+refused (hooks/push_guard.py); that check fails open and costs nothing unless the command
+contains "push".
 
 Wired from hooks/hooks.json on both the shell (Bash|run_terminal_command|Shell) and
 file-write (Write|Edit|MultiEdit|search_replace|write|hashline_edit|StrReplace|EditNotebook|
@@ -143,11 +147,33 @@ def dispatch(payload: dict) -> int:
         return 2
 
 
+def merged_pr_push(payload: dict) -> int:
+    """Every caller: refuse a `git push` to a branch whose PR is merged. Fails open."""
+    try:
+        tool = payload.get("tool_name") or payload.get("toolName") or ""
+        if tool not in SHELL_TOOLS:
+            return 0
+        command = _tool_input(payload).get("command", "")
+        if not isinstance(command, str) or "push" not in command:
+            return 0
+        import push_guard
+        reason = push_guard.check(command, _cwd(payload))
+    except Exception:  # noqa: BLE001
+        # No gh, no auth, offline, a timeout, or a parse it cannot follow: never block a push on that.
+        return 0
+    if reason:
+        print(reason, file=sys.stderr)
+        return 2
+    return 0
+
+
 def main() -> int:
     try:
         payload = json.load(sys.stdin)
     except (ValueError, UnicodeDecodeError):
         return 0
+    if isinstance(payload, dict) and merged_pr_push(payload):
+        return 2
     return dispatch(payload)
 
 
