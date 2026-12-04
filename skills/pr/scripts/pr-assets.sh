@@ -24,9 +24,14 @@
 #       Links of the form .../blob/pr-assets/<folder>/<file> keep working for kept folders.
 #       Links pinned to a commit (.../blob/<sha>/...) then point at unreachable commits:
 #       GitHub may keep serving them, or stop once it garbage-collects.
+#
+# The branch is `pr-assets`, unless origin already holds namespaced `pr-assets/*` branches and
+# no plain `pr-assets`: git cannot have both, so every command then uses `pr-assets/uploads`
+# instead, on its own, and touches no other `pr-assets/*` branch.
 # Needs git, gh, jq. Exit 2 on a usage error.
 set -e
 
+BRANCH=pr-assets
 REF=refs/heads/pr-assets
 
 # The one branch -> folder encoder: one `-` per character outside [A-Za-z0-9._-], in any
@@ -45,11 +50,23 @@ index="$tmp/index"
 
 # --- git plumbing on a private index -------------------------------------------------------
 
+# Pick the branch from what origin holds (see the header). Call once per command, before fetching.
+resolve_branch() {
+  local heads
+  heads="$(git ls-remote --heads origin pr-assets 'pr-assets/*')" \
+    || { echo "cannot list origin's branches" >&2; exit 1; }
+  if ! printf '%s\n' "$heads" | grep -q $'\trefs/heads/pr-assets$' \
+    && printf '%s\n' "$heads" | grep -q $'\trefs/heads/pr-assets/'; then
+    BRANCH=pr-assets/uploads
+    REF=refs/heads/pr-assets/uploads
+  fi
+}
+
 idx() { GIT_INDEX_FILE="$index" git "$@"; }
 
 # Fetch pr-assets; print its tip, or nothing when the branch does not exist yet.
 fetch_tip() {
-  if git fetch -q origin pr-assets 2>/dev/null; then
+  if git fetch -q origin "$REF" 2>/dev/null; then
     git rev-parse FETCH_HEAD
   fi
 }
@@ -103,6 +120,7 @@ cmd_upload() {
   for f in "$@"; do [ -f "$f" ] || { echo "not a file: $f" >&2; exit 1; }; done
 
   repo="$(gh repo view --json nameWithOwner -q .nameWithOwner)"
+  resolve_branch
   dir="$(jq -rn --arg b "$branch" "$FOLDER_JQ"' $b | folder')"
 
   for attempt in 1 2 3; do
@@ -115,23 +133,23 @@ cmd_upload() {
     commit="$(index_commit "$parent" "screenshots: $branch")"
 
     if err="$(push_leased "$commit" "$parent")"; then
-      echo "pushed $# screenshot(s) to pr-assets/$dir" >&2
+      echo "pushed $# screenshot(s) to $BRANCH:$dir" >&2
       for f in "$@"; do
         name="$(basename "$f")"
         blob="$(git hash-object -- "$f")"
-        echo "![${name%.*}](https://github.com/$repo/blob/pr-assets/$dir/${blob:0:8}-$(urlencode "$name")?raw=true)"
+        echo "![${name%.*}](https://github.com/$repo/blob/$BRANCH/$dir/${blob:0:8}-$(urlencode "$name")?raw=true)"
       done
       exit 0
     fi
     if moved_error "$err"; then
-      echo "pr-assets moved; retrying ($attempt)" >&2
+      echo "$BRANCH moved; retrying ($attempt)" >&2
     else
       printf '%s\n' "$err" >&2
       exit 1
     fi
   done
   printf '%s\n' "$err" >&2
-  echo "could not push pr-assets after 3 attempts" >&2
+  echo "could not push $BRANCH after 3 attempts" >&2
   exit 1
 }
 
@@ -191,6 +209,7 @@ cmd_plan_or_prune() { # <plan|prune> [args]
     echo "prune needs --tip <the plan's tip> and at least one --drop <folder>" >&2; exit 2
   fi
 
+  resolve_branch
   tip="$(fetch_tip)"
   if [ -z "$tip" ]; then
     [ "$mode" = plan ] || { echo "no pr-assets branch on origin (nothing changed)" >&2; exit 1; }

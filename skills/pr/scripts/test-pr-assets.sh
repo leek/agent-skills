@@ -168,3 +168,26 @@ ok "prune rewrites pr-assets as an orphan holding only kept folders"
 bash "$script" upload 'fix/日本' "$t/late.png" > /dev/null 2>&1 || fail "upload after prune"
 [ "$(git --git-dir="$origin" rev-parse pr-assets~1)" = "$new" ] || fail "upload after prune should build on the new tip"
 ok "upload after prune builds on the rewritten tip"
+
+# --- namespaced fallback: origin holds pr-assets/* and no plain pr-assets ---
+ns="$t/ns-origin.git"
+git init -q --bare "$ns"
+git init -q -b main "$t/ns-repo"
+cd "$t/ns-repo"
+git remote add origin "$ns"
+other=$(git --git-dir="$ns" commit-tree "$(git --git-dir="$ns" mktree < /dev/null)" -m 'rep work')
+git --git-dir="$ns" update-ref refs/heads/pr-assets/rep-x "$other"
+out=$(bash "$script" upload 'feat/ns' "$t/shot.png" 2>/dev/null) || fail "namespaced upload exited non-zero"
+case "$out" in
+  *"https://github.com/owner/repo/blob/pr-assets/uploads/feat-ns/"*"-shot.png?raw=true)"*) ;;
+  *) fail "namespaced upload should link through pr-assets/uploads: $out" ;;
+esac
+[ "$(git --git-dir="$ns" ls-tree -d --name-only pr-assets/uploads)" = feat-ns ] || fail "namespaced upload should land in pr-assets/uploads"
+[ "$(git --git-dir="$ns" rev-parse refs/heads/pr-assets/rep-x)" = "$other" ] || fail "another pr-assets/* branch should be untouched"
+git --git-dir="$ns" rev-parse -q --verify refs/heads/pr-assets > /dev/null && fail "no plain pr-assets should be created"
+bash "$script" upload 'feat/ns2' "$t/shot.png" > /dev/null 2>&1 || fail "second namespaced upload"
+[ "$(git --git-dir="$ns" ls-tree -d --name-only pr-assets/uploads | tr '\n' ' ')" = 'feat-ns feat-ns2 ' ] || fail "second upload should build on pr-assets/uploads"
+plan=$(bash "$script" plan 2>/dev/null) || fail "namespaced plan exited non-zero"
+[ "$(printf '%s' "$plan" | jq -r .tip)" = "$(git --git-dir="$ns" rev-parse refs/heads/pr-assets/uploads)" ] || fail "plan should read pr-assets/uploads: $plan"
+[ "$(printf '%s' "$plan" | jq -c '[.candidates[].folder] | sort')" = '["feat-ns","feat-ns2"]' ] || fail "plan should list only uploads' folders: $plan"
+ok "with pr-assets/* on origin, upload and plan use pr-assets/uploads and leave other branches alone"
