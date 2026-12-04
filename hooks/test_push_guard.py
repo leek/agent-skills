@@ -30,8 +30,11 @@ class MergedPrPushGuardTest(unittest.TestCase):
         self.calls = root / "gh-calls"
         self.prs = root / "prs.json"
         self.prs.write_text("[]")
+        self.protected = root / "protected"
+        self.protected.write_text("false")
         fake = bin_dir / "gh"
-        fake.write_text(f'#!/bin/sh\necho "$@" >> "{self.calls}"\ncat "{self.prs}"\n')
+        fake.write_text(f'#!/bin/sh\necho "$@" >> "{self.calls}"\n'
+                        f'if [ "$1" = api ]; then cat "{self.protected}"; else cat "{self.prs}"; fi\n')
         fake.chmod(0o755)
         self.env = {**os.environ, "PATH": f"{bin_dir}{os.pathsep}{os.environ['PATH']}"}
 
@@ -50,7 +53,13 @@ class MergedPrPushGuardTest(unittest.TestCase):
     def gh_branches(self):
         if not self.calls.exists():
             return []
-        return [line.split("--head ")[1].split()[0] for line in self.calls.read_text().splitlines()]
+        return [line.split("--head ")[1].split()[0] for line in self.calls.read_text().splitlines()
+                if "--head " in line]
+
+    def api_calls(self):
+        if not self.calls.exists():
+            return []
+        return [line for line in self.calls.read_text().splitlines() if line.startswith("api ")]
 
     def test_blocks_plain_push_of_current_branch_with_merged_pr(self):
         result = self.run_guard("git push", prs=MERGED)
@@ -59,6 +68,19 @@ class MergedPrPushGuardTest(unittest.TestCase):
         self.assertIn("ALLOW_MERGED_PR_PUSH=1", result.stderr)
         self.assertIn("git log --oneline abc999..HEAD", result.stderr)
         self.assertIn("gh pr create --base main", result.stderr)
+
+    def test_protected_long_lived_branch_passes(self):
+        self.protected.write_text("true")
+        self.assertEqual(self.run_guard("git push origin HEAD:production", prs=MERGED).returncode, 0)
+        self.assertEqual(self.api_calls(), ["api repos/{owner}/{repo}/branches/production --jq .protected"])
+
+    def test_unprotected_branch_with_merged_pr_still_blocks(self):
+        self.assertEqual(self.run_guard("git push origin HEAD:feature/x", prs=MERGED).returncode, 2)
+        self.assertEqual(self.api_calls(), ["api repos/{owner}/{repo}/branches/feature%2Fx --jq .protected"])
+
+    def test_protection_is_checked_only_after_a_merged_pr(self):
+        self.assertEqual(self.run_guard("git push", prs=[]).returncode, 0)
+        self.assertEqual(self.api_calls(), [])
 
     def test_open_pr_beside_an_old_merged_one_passes(self):
         reopened = MERGED + [{"number": 9, "state": "OPEN", "url": "u", "baseRefName": "main"}]

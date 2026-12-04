@@ -7,7 +7,8 @@ Anything it cannot work out (no gh, no auth, no network, timeout, no PR, a parse
 follow) lets the push through. A block tells the agent to move the new commits onto a fresh
 branch from the base and open a new PR itself, without stopping to ask.
 
-Override for a long-lived branch that is merged on purpose and pushed again (`develop`):
+A protected branch (GitHub branch protection: `production`, `develop`) is long-lived by
+definition, merged on purpose and pushed again, so it passes. For one that is not protected,
 prefix the command with `ALLOW_MERGED_PR_PUSH=1`.
 """
 
@@ -15,6 +16,7 @@ import json
 import os
 import shlex
 import subprocess
+import urllib.parse
 
 OVERRIDE = "ALLOW_MERGED_PR_PUSH"
 SEPARATORS = {";", "&&", "||", "|", "&", ";;", "|&", "(", ")", "\n"}
@@ -142,11 +144,23 @@ def merged_pr(cwd: str, branch: str) -> dict | None:
     return max(merged, key=lambda pr: pr.get("mergedAt") or "") if merged else None
 
 
+def _protected(cwd: str, branch: str) -> bool:
+    """True only when GitHub says the branch is protected; any failure reads as not protected."""
+    try:
+        out = subprocess.run(
+            ["gh", "api", f"repos/{{owner}}/{{repo}}/branches/{urllib.parse.quote(branch, safe='')}",
+             "--jq", ".protected"],
+            cwd=cwd, capture_output=True, text=True, timeout=TIMEOUT)
+    except (OSError, subprocess.SubprocessError):
+        return False
+    return out.returncode == 0 and out.stdout.strip() == "true"
+
+
 def check(command: str, cwd: str) -> str:
     """A block reason when the command pushes to a merged PR's branch; "" otherwise."""
     for where, branch in push_targets(command, cwd):
         pr = merged_pr(where, branch)
-        if pr:
+        if pr and not _protected(where, branch):
             base = pr.get("baseRefName") or "main"
             oid = pr.get("headRefOid") or ""
             new_commits = f"`git log --oneline {oid}..HEAD`" if oid else f"`git cherry -v origin/{base}`"
