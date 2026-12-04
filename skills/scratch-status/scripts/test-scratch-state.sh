@@ -185,4 +185,44 @@ eq "empty legacy blocked-by" "$(effort "$p_out" edge '.tickets[1].blocked_by')" 
 eq "explicit frontmatter empty blocked-by wins" "$(effort "$p_out" edge '.tickets[2].blocked_by')" '[]'
 eq "block-list key trailing comment" "$(effort "$p_out" edge '.tickets[3].blocked_by')" '["02"]'
 echo "ok horizontal-only legacy parsing, explicit blocked-by: [], and block-list key # comments"
+
+# Shipped evidence: an open record cited by a default-branch commit that changed code is
+# possibly shipped; one cited only by a tracker-only commit is not. Findings get their own
+# bucket. (The fake gh exits 1, so only the git log citations count here.)
+g="$t/shipped"
+gitc() {
+  GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1 GIT_AUTHOR_NAME=t GIT_AUTHOR_EMAIL=t@e.st \
+    GIT_COMMITTER_NAME=t GIT_COMMITTER_EMAIL=t@e.st git -C "$g" "$@"
+}
+mkdir -p "$g"
+gitc init -q -b main
+md "$g/.scratch/ship/decisions/01-pick.md" open
+md "$g/.scratch/ship/decisions/02-later.md" open
+md "$g/.scratch/ship/research/01a-facts.md" open
+md "$g/.scratch/sweep/findings/2026-01-01-gap.md" needs-triage
+gitc add .scratch
+gitc commit -q -m "docs(scratch): add records" -m "Records .scratch/ship/decisions/02-later.md."
+mkdir -p "$g/app"
+echo "<?php" >"$g/app/Code.php"
+gitc add app
+gitc commit -q -m "feat: build it" -m "Builds .scratch/ship/decisions/01-pick.md and fixes .scratch/sweep/findings/2026-01-01-gap.md."
+# A true merge commit whose message cites a record still counts as shipping code.
+md "$g/.scratch/ship/tickets/01-merged.md" ready-for-agent
+gitc add .scratch
+gitc commit -q -m "docs(scratch): add ticket"
+gitc switch -q -c feature
+echo "<?php // merged" >"$g/app/Merged.php"
+gitc add app
+gitc commit -q -m "feat: merged work"
+gitc switch -q main
+gitc merge -q --no-ff feature -m "Merge feature" -m "Builds .scratch/ship/tickets/01-merged.md."
+g_out="$(bash "$state_sh" --root "$g")"
+eq "merge commit cite" "$(effort "$g_out" ship '.tickets[0].shipped_evidence.cites[0].ships_code')" 'true'
+eq "shipped code cite" "$(effort "$g_out" ship '[.decisions[0].shipped_evidence.cites[0].ships_code, .possibly_shipped]')" '[true,["decisions/01-pick.md","tickets/01-merged.md"]]'
+eq "tracker-only cite" "$(effort "$g_out" ship '[.decisions[1].shipped_evidence.cites[0].ships_code, (.decisions[1].path)]')" '[false,"decisions/02-later.md"]'
+eq "research listed, state untouched" "$(effort "$g_out" ship '[.research[0].path, .research[0].status, .state]')" '["research/01a-facts.md","open","open"]'
+eq "findings bucket" "$(printf '%s' "$g_out" | jq -c '[.findings[0].path, .findings[0].status, .findings[0].shipped_evidence.cites[0].ships_code, ([.unclassified[] | select(.path | test("findings"))] | length), .counts.possibly_shipped]')" \
+  '[".scratch/sweep/findings/2026-01-01-gap.md","needs-triage",true,0,3]'
+eq "no-commits skips evidence" "$(bash "$state_sh" --root "$g" --no-commits | jq -c '[(.efforts[0].decisions[0] | has("shipped_evidence")), .counts.possibly_shipped]')" '[false,0]'
+echo "ok an open record cited by a code-changing commit is possibly shipped; findings have their own bucket"
 echo "test-scratch-state.sh: all cases passed"

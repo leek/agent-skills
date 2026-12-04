@@ -659,7 +659,7 @@ check "scratch-state.sh classifies open, mismatched, and done efforts" \
       printf -- "---\ntitle: T\nstatus: closed\n---\n## Comments\nCI run 18234567890 green\n" > .scratch/shut/tickets/03-c.md
     )
     out=$(cd "$t/sub" && bash "$ROOT/skills/scratch-status/scripts/scratch-state.sh")
-    python3 -c "import json, sys; d = json.loads(sys.argv[1]); assert d[\"counts\"] == {\"open\": 1, \"stale\": 0, \"mismatched\": 1, \"done\": 3}, d[\"counts\"]; assert \"⚠\" not in sys.argv[1]" "$out"'
+    python3 -c "import json, sys; d = json.loads(sys.argv[1]); assert d[\"counts\"] == {\"open\": 1, \"stale\": 0, \"mismatched\": 1, \"done\": 3, \"possibly_shipped\": 0}, d[\"counts\"]; assert \"⚠\" not in sys.argv[1]" "$out"'
 
 # 11. Skill scripts: their tests run, a skill pre-approves the scripts it runs, and a script
 #     path names the skill directory.

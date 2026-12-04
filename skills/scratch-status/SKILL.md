@@ -40,8 +40,9 @@ ranking efforts most urgent first:
   (a tracked file's last commit, an untracked file's modification time).
 
 These rules are the source of truth; the `/scratch` board's `hooks/mods/scratch-scan.ts` must
-change with them, so a drift shows as the board and this report disagreeing. Two things stay
-skill-only: the cited-commit check, and the `also` alternatives.
+change with them, so a drift shows as the board and this report disagreeing. Three things stay
+skill-only: the cited-commit check, the shipped-evidence check (`shipped_evidence`,
+`possibly_shipped`, the `findings` bucket), and the `also` alternatives.
 
 Done when `scripts/scratch-state.sh` has returned the JSON state for every effort in scope.
 
@@ -98,11 +99,16 @@ Section rules:
   no such line.
 - **Spec** prints `complete` in place of the status when `spec.complete` is true and the
   spec's own status is not closed.
+- An open decision or ticket with `shipped_evidence` gets `may have shipped: #<pr>` (or the
+  short SHA) in its last column, from a `cites` entry with `ships_code: true`, else
+  `title like #<pr>?` from `title_matches`. Its open status is unverified until someone reads
+  that change; `/scratch-cleanup` does.
 - Mark nothing else with ⚠️: only stale, mismatched, unreadable, and missing commits.
 - **Next** uses `next` and `next_why`; when mismatched, `next` is the contradiction already on
   the ⚠️ status line, so **Next** prints `next_why` alone.
   **Also** prints the entries in `also` when non-empty.
 
 After the last block, one line naming any path in `unreadable_efforts`, then a one-line total
-from `counts`: `<open> open, <stale> stale, <mismatched> mismatched, <done> done`. Stop there:
+from `counts`: `<open> open, <stale> stale, <mismatched> mismatched, <done> done`, plus
+`, <possibly_shipped> may have shipped` when that count is not 0 (findings included). Stop there:
 no plan, no questions, no approval prompt.

@@ -6,12 +6,26 @@
 # Usage: scratch-state.sh [--days N] [--root DIR] [--no-commits] [slug]
 #   --days N      days of inactivity before an open effort counts as stale (default 30)
 #   --root DIR    read DIR/.scratch/ instead of the git top level's (tests, ticket.sh)
-#   --no-commits  skip the cited-commit checks: no `gh` call, no network; every ticket then
-#                 reports "commits": [] (setup's ticket.sh reads the tracker this way)
+#   --no-commits  skip the cited-commit checks and the shipped-evidence pass: no `gh` call,
+#                 no network; every ticket then reports "commits": [] and no open item
+#                 carries "shipped_evidence" (setup's ticket.sh reads the tracker this way)
 #   slug          optional effort slug to scan only .scratch/<slug>/
 #
 # Stdout: JSON object {"root", "exists", "default_branch", "stale_days", "vocabulary",
-#   "counts", "efforts", "unreadable_efforts", "research", "unclassified"}
+#   "counts", "efforts", "unreadable_efforts", "research", "findings", "unclassified"}
+#   "findings" holds each `.scratch/<dir>/findings/*.md` file of a directory that is not an
+#   effort (a sweep or prune-tests queue): {"path", "title", "status", "last_change",
+#   "tracked"}. An effort's "research" lists its research/*.md files that carry a status.
+#   Shipped-evidence pass (skipped by --no-commits): every open item (map, spec, decision,
+#   ticket, request, status-bearing research file, finding) gains "shipped_evidence" when a
+#   merged PR or a default-branch commit cites its path, or when a merged PR's title shares
+#   most of its title's words: {"cites": [{"pr"?, "commit", "date", "ships_code"}],
+#   "title_matches": [{"pr", "title", "date", "ships_code"}]}. "ships_code" is true when that
+#   change touched a file outside .scratch/, false when it only wrote tracker files (it
+#   authored or edited the record), null when its commit is not local. An open item with a
+#   ships_code citation is listed in its effort's "possibly_shipped"; "counts" adds
+#   "possibly_shipped" (efforts and findings together). Open status is a claim this pass
+#   tests, the same way cited commits test a closed one.
 #   "vocabulary" is {"closed": [..], "wontfix": [..], "roles": {<triage role>: <status string>}},
 #   read from .agents/triage-labels.md. Each map, spec, decision, and ticket carries "status",
 #   "claimed_by", "blocked_by", "open_blockers", "derived_status", "type", "delivery",
@@ -27,7 +41,8 @@
 #
 # This file holds the tracker's one frontmatter reader. skills/setup/scripts/ticket.sh calls
 # it for every read (autopilot's runner reads the tracker through ticket.sh too), and
-# hooks/mods/scratch-scan.ts ports it: change them together.
+# hooks/mods/scratch-scan.ts ports it: change them together. The shipped-evidence pass and
+# the findings bucket are network/report-only and not part of the port.
 set -e
 
 usage="usage: scratch-state.sh [--days N] [--root DIR] [--no-commits] [slug]"
@@ -598,6 +613,16 @@ def analyze_effort(slug_name: str, effort_dir: Path) -> dict | None:
         out = {k: v for k, v in f.items() if k not in ("mtime_ts", "full_path")}
         return out
 
+    # Research files that carry a status (a wayfinder research ticket) are reported, never
+    # counted toward the effort's state, so the frontier and ticket.sh read as before.
+    research_items: list[dict] = []
+    research_dir = effort_dir / "research"
+    if research_dir.is_dir():
+        for rfile in sorted(research_dir.glob("*.md"), key=lambda p: p.name):
+            parsed = parse_md(rfile, f"research/{rfile.name}", "research")
+            if parsed["status"]:
+                research_items.append(clean_item(parsed))
+
     all_paths_in_dir = [p for p in effort_dir.rglob("*") if p.is_file()]
     untracked_in_dir = [p.as_posix() for p in all_paths_in_dir if p.as_posix() not in TRACKED_FILES]
     any_tracked = any(p.as_posix() in TRACKED_FILES for p in all_paths_in_dir)
@@ -617,6 +642,8 @@ def analyze_effort(slug_name: str, effort_dir: Path) -> dict | None:
         "decisions": [clean_item(d) for d in decisions],
         "tickets": [clean_item(t) for t in tickets],
         "requests": [clean_item(r) for r in requests],
+        "research": research_items,
+        "possibly_shipped": [],
         "frontier": frontier,
         "next": next_cmd,
         "next_why": next_why,
@@ -633,10 +660,11 @@ if not root.is_dir():
         "default_branch": DEFAULT_BRANCH,
         "stale_days": stale_days,
         "vocabulary": VOCABULARY,
-        "counts": {"open": 0, "stale": 0, "mismatched": 0, "done": 0},
+        "counts": {"open": 0, "stale": 0, "mismatched": 0, "done": 0, "possibly_shipped": 0},
         "efforts": [],
         "unreadable_efforts": [],
         "research": [],
+        "findings": [],
         "unclassified": [],
     }, indent=2))
     sys.exit(0)
@@ -644,6 +672,7 @@ if not root.is_dir():
 efforts: list[dict] = []
 unreadable_efforts: list[str] = []
 research: list[dict] = []
+findings: list[dict] = []
 unclassified: list[dict] = []
 
 for entry in sorted(root.iterdir(), key=lambda p: p.name):
@@ -673,6 +702,16 @@ for entry in sorted(root.iterdir(), key=lambda p: p.name):
             if not only_slug:
                 for sub in sorted(entry.rglob("*")):
                     if sub.is_file() and sub.name != ".DS_Store":
+                        if sub.parent.name == "findings" and sub.name.endswith(".md"):
+                            f_item = parse_md(sub, sub.as_posix(), "finding")
+                            findings.append({
+                                "path": sub.as_posix(),
+                                "title": f_item["title"],
+                                "status": f_item["status"],
+                                "last_change": f_item["last_change"],
+                                "tracked": f_item["tracked"],
+                            })
+                            continue
                         d_s, _, trk = file_date_and_ts(sub)
                         unclassified.append({"path": sub.as_posix(), "tracked": trk, "last_change": d_s, "junk": False})
         elif res.get("unreadable_only"):
@@ -702,11 +741,144 @@ efforts.sort(key=lambda e: (effort_rank(e), -e["last_ts"]))
 for e in efforts:
     e.pop("last_ts", None)
 
+
+# --- Shipped-evidence pass: an open record whose work already merged. ---------------------
+# A closed record is tested against its cited commits; an open one is tested here against
+# what merged: a PR body or default-branch commit message that names its path, else a merged
+# PR whose title carries most of its title's words.
+
+SCRATCH_CITE = re.compile(r"\.scratch/[A-Za-z0-9_./-]+?\.md")
+TITLE_STOP = {
+    "with", "that", "this", "from", "into", "when", "what", "which", "their", "there", "they",
+    "them", "have", "only", "every", "each", "after", "before", "over", "under", "than", "then",
+    "does", "done", "make", "made", "show", "shows", "keep", "keeps", "stays", "stay", "about",
+    "ticket", "decision", "spec", "delivery", "check", "fix", "fixes", "feat", "docs", "scratch",
+}
+SHIPS_CODE_CACHE: dict[str, bool | None] = {}
+
+
+def ships_code(sha: str) -> bool | None:
+    """True when the commit changed a file outside .scratch/, None when it is not local."""
+    if not sha:
+        return None
+    if sha in SHIPS_CODE_CACHE:
+        return SHIPS_CODE_CACHE[sha]
+    # Diff against the first parent: `git show` lists no files for a true merge commit, and a
+    # PR merged with a merge commit is still the change that shipped the work.
+    rc, out = run_cmd(["git", "-c", "core.quotePath=false", "diff", "--name-only", f"{sha}^1", sha])
+    if rc != 0:
+        # A root commit has no parent.
+        rc, out = run_cmd(["git", "-c", "core.quotePath=false", "show", "--format=", "--name-only", sha])
+    val: bool | None = None
+    if rc == 0:
+        val = any(p.strip() and not p.strip().startswith(".scratch/") for p in out.splitlines())
+    SHIPS_CODE_CACHE[sha] = val
+    return val
+
+
+def title_words(text: str) -> set[str]:
+    return {w for w in re.findall(r"[a-z0-9]+", text.lower()) if len(w) >= 4 and w not in TITLE_STOP}
+
+
+def load_merged() -> tuple[dict[str, list[dict]], list[dict]]:
+    """Citations by path, and the merged PRs (for title matching)."""
+    cites: dict[str, list[dict]] = {}
+    prs: list[dict] = []
+
+    def add(path: str, ev: dict) -> None:
+        bucket = cites.setdefault(path, [])
+        if not any(x.get("commit") and x.get("commit") == ev.get("commit") for x in bucket):
+            bucket.append(ev)
+
+    if HAS_GH:
+        rc, out = run_cmd([
+            "gh", "pr", "list", "--state", "merged", "--limit", "1000",
+            "--json", "number,title,body,mergedAt,mergeCommit",
+        ])
+        if rc == 0 and out:
+            try:
+                rows = json.loads(out)
+            except ValueError:
+                rows = []
+            for pr in rows:
+                oid = ((pr.get("mergeCommit") or {}).get("oid") or "")
+                rec = {
+                    "pr": pr.get("number"),
+                    "title": pr.get("title") or "",
+                    "date": (pr.get("mergedAt") or "")[:10],
+                    "commit": oid[:10],
+                    "_oid": oid,
+                }
+                prs.append(rec)
+                text = f"{pr.get('title') or ''}\n{pr.get('body') or ''}"
+                for path in sorted(set(SCRATCH_CITE.findall(text))):
+                    add(path, {"pr": rec["pr"], "commit": rec["commit"], "date": rec["date"], "ships_code": ships_code(oid)})
+    since = int(now_ts - 365 * 86400)
+    rc, out = run_cmd(["git", "log", DEFAULT_BRANCH, f"--since=@{since}", "--format=%H%x1f%cs%x1f%B%x1e"])
+    if rc == 0 and out:
+        for rec_s in out.split("\x1e"):
+            parts = rec_s.strip("\n").split("\x1f", 2)
+            if len(parts) != 3:
+                continue
+            sha, date_s, msg = parts
+            for path in sorted(set(SCRATCH_CITE.findall(msg))):
+                add(path, {"commit": sha[:10], "date": date_s, "ships_code": ships_code(sha)})
+    return cites, prs
+
+
+def evidence_for(path: str, title: str, cites: dict[str, list[dict]], prs: list[dict]) -> dict | None:
+    found = cites.get(path, [])
+    matches: list[dict] = []
+    if not any(c.get("ships_code") for c in found):
+        words = title_words(title)
+        if len(words) >= 3:
+            scored = []
+            for pr in prs:
+                common = words & title_words(pr["title"])
+                if len(common) >= 3 and len(common) * 2 >= len(words):
+                    scored.append((len(common), pr))
+            scored.sort(key=lambda s: (-s[0], -(s[1]["pr"] or 0)))
+            for _, pr in scored[:2]:
+                matches.append({"pr": pr["pr"], "title": pr["title"], "date": pr["date"], "ships_code": ships_code(pr["_oid"])})
+    if not found and not matches:
+        return None
+    return {"cites": found, "title_matches": matches}
+
+
+possibly_shipped_total = 0
+if CHECK_COMMITS:
+    CITES, MERGED_PRS = load_merged()
+    for e in efforts:
+        items = []
+        for key in ("map", "spec"):
+            if e.get(key):
+                items.append(e[key])
+        for key in ("decisions", "tickets", "requests", "research"):
+            items.extend(e.get(key) or [])
+        for it in items:
+            if not it or it.get("status") in CLOSED_SET or it.get("complete"):
+                continue
+            ev = evidence_for(f"{e['path']}/{it['path']}", it.get("title", ""), CITES, MERGED_PRS)
+            if ev is not None:
+                it["shipped_evidence"] = ev
+                if any(c.get("ships_code") for c in ev["cites"]):
+                    e["possibly_shipped"].append(it["path"])
+        possibly_shipped_total += len(e["possibly_shipped"])
+    for f_item in findings:
+        if f_item["status"] in CLOSED_SET:
+            continue
+        ev = evidence_for(f_item["path"], f_item["title"], CITES, MERGED_PRS)
+        if ev is not None:
+            f_item["shipped_evidence"] = ev
+            if any(c.get("ships_code") for c in ev["cites"]):
+                possibly_shipped_total += 1
+
 counts = {
     "open": sum(1 for e in efforts if e["state"] == "open"),
     "stale": sum(1 for e in efforts if e["stale"]),
     "mismatched": sum(1 for e in efforts if e["state"] == "mismatched"),
     "done": sum(1 for e in efforts if e["state"] == "done"),
+    "possibly_shipped": possibly_shipped_total,
 }
 
 print(json.dumps({
@@ -719,6 +891,7 @@ print(json.dumps({
     "efforts": efforts,
     "unreadable_efforts": unreadable_efforts,
     "research": research,
+    "findings": findings,
     "unclassified": unclassified,
 }, indent=2))
 PY
