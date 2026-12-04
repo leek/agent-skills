@@ -342,6 +342,15 @@ Show the pointer cursor on everything that responds to a click: buttons, links, 
 - **Check:** hover each clickable element, including labels of checkboxes and radios, and see the pointer. Disabled controls and plain text keep the default cursor.
 - **Example:** a filter panel's checkbox labels toggle their box but show the arrow cursor. Better: the label and the box both show the pointer, so the whole label reads as the target.
 
+#### Copy that sends the user somewhere links there
+
+When text tells the user to go somewhere else to act (a settings tab, another page, a record, a help article), make the name of that place a link to it whenever the app can build its URL.
+
+- **Why:** a path written as words ("Settings › Notifications") makes the user leave, find the menu, and retrace it from memory, and many give up halfway. The link turns the instruction into one click, and it can open the exact tab or section, which the words alone cannot.
+- **Check:** search the copy for directions: "go to", "from", "in", "open", "visit", and breadcrumb arrows (›, >). Each destination the app can reach is a link on the destination's name, opening the exact tab or anchor, in the same tab for in-app places and a new tab for outside sites. The link appears only when the current user can open that place; otherwise the copy names who can. Error toasts, banners, empty states and disabled-control reasons count as copy.
+- **Example:** a disabled "Send invoice" button explained "Add a billing email first. You can set it in Settings › Billing." as plain text. Better: "Settings › Billing" is a link that opens the Settings page on its Billing tab, at the billing email field.
+- **Except:** a place with no URL (a native OS setting, a physical device), where the words are all there is.
+
 ### Accessibility
 
 #### Custom controls behave like native ones
