@@ -56,12 +56,6 @@ It returns, under 600 words: the data model (tables, columns, relationships, con
 
 The spec writer then compares that design with the draft, decision by decision.
 
-## Deciding a Design finding
+## Fixing a Design finding
 
-A Design finding is never fixed without the user's answer. Ask each one as a structured question ([harness-tools](../../harness-tools/SKILL.md); otherwise in chat), with the finding's Current, Alternative, Trade-off, and Refactor size in the framing, and these options:
-
-- **Fix now**: it joins the run's fix batch like any other finding.
-- **Follow-up ticket**: write it to the tracker as a ticket (or, with no tracker, a `Left open:` line in the PR).
-- **Keep as is**: record the reason in the report. When the reason would stop a future review from raising it again, offer an ADR through `domain-modeling`.
-
-Recommend the option the finding's Impact and Refactor size support: a high-impact, small or medium refactor is usually **Fix now**; a large refactor is usually **Follow-up ticket**. The fixer does not rebut or rewrite a Design finding on its own; the user's answer decides it. When nobody can answer (an unattended run), every Design finding goes in the PR as a `Left open:` line.
+A run with a fix batch fixes every Design finding: it joins the batch like any other finding, and the fixer builds the finding's **Alternative**. Never ask the user which way to go: the answer is always fix now, in attended and unattended runs alike. When building the Alternative turns up a cost the reviewer did not weigh (it breaks a caller, contradicts an ADR, or needs a migration the ticket forbids), the fixer leaves that code as it is and the finding goes in the report and the PR as a `Left open:` line naming that cost. The final report and the PR body list each Design finding with the commit that fixed it.
