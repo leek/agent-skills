@@ -265,9 +265,12 @@ const SHARED: Record<string, string> = {
   // Lowest number first is numeric: 9 before 10.
   'numeric/tickets/10-j.md': md('ready-for-agent'),
   'numeric/tickets/9-i.md': md('ready-for-agent'),
-  // Finding 4: open questions and no ticket started.
+  // Finding 4: open questions and no tickets yet.
   'questions/spec.md': md('ready-for-agent', '', '## Open Questions\n\n- Which queue?\n\n## Notes\n\nx\n'),
-  'questions/tickets/01-a.md': md('ready-for-agent'),
+  // Once tickets exist, a leftover question is carried by the ticket it gates.
+  'questionsticketed/spec.md': md('ready-for-agent', '', '## Open Questions\n\n- Which queue? Recommendation: the\n  shared one. Gates ticket 02.\n'),
+  'questionsticketed/tickets/01-a.md': md('ready-for-agent'),
+  'questionsticketed/tickets/02-b.md': md('needs-info'),
   // Finding 4: a waiting delivery ticket does not outrank a buildable one.
   'delivery/spec.md': md('ready-for-agent'),
   'delivery/tickets/01-ship.md': md('ready-for-human', 'delivery: true\n'),
@@ -327,7 +330,8 @@ const FROM_SCRATCH_STATE: Record<string, { state: string; stale: boolean; fronti
     frontier: ['tickets/9-i.md', 'tickets/10-j.md'],
     next: '/implement .scratch/numeric/tickets/9-i.md',
   },
-  questions: { state: 'open', stale: false, frontier: ['tickets/01-a.md'], next: '/grill-me .scratch/questions/spec.md' },
+  questions: { state: 'open', stale: false, frontier: [], next: '/grill-me .scratch/questions/spec.md' },
+  questionsticketed: { state: 'open', stale: false, frontier: ['tickets/01-a.md', 'tickets/02-b.md'], next: '/implement .scratch/questionsticketed/tickets/01-a.md' },
   delivery: {
     state: 'open',
     stale: false,

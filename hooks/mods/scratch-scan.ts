@@ -136,12 +136,19 @@ export function parseFile(path: string, kind: ScratchKind, text: string): Scratc
     blockedBy = NO_VALUE.includes(legacy.toLowerCase()) ? [] : (legacy.match(/\b\d+\b/g) ?? [])
   }
 
+  // One question per list item; a wrapped item's continuation lines are not more questions.
+  // A section written as plain paragraphs counts one per paragraph.
   const questions =
     kind === 'spec'
-      ? section(body, 'Open Questions')
-          .split(/\r?\n/)
-          .map(line => line.trim())
-          .filter(line => line !== '' && !/^[-*]*\s*(?:none\.?|n\/a)\s*$/i.test(line))
+      ? (() => {
+          const lines = section(body, 'Open Questions')
+            .split(/\r?\n/)
+            .map(line => line.trim())
+            .filter(line => !/^[-*]*\s*(?:none\.?|n\/a)\s*$/i.test(line))
+          const items = lines.filter(line => /^(?:[-*+]|\d+[.)])\s/.test(line))
+
+          return items.length > 0 ? items : lines.join('\n').split(/\n{2,}/).filter(p => p.trim() !== '')
+        })()
       : []
 
   return {
@@ -269,7 +276,9 @@ export function classify(
     next = `/wayfinder ${at(map.path)}`
   } else if (isMapOpen && decisions.every(closed) && !spec) {
     next = `/to-spec ${at(map.path)}`
-  } else if (isSpecOpen && spec.openQuestions > 0 && !tickets.some(t => closed(t) || derived(t) === 'in progress')) {
+  } else if (isSpecOpen && spec.openQuestions > 0 && tickets.length === 0) {
+    // Once tickets exist, to-tickets has run its decision pass: a question still listed is
+    // carried by the tickets it gates (blocked or at a human-gate status), not by the spec.
     next = `/grill-me ${at(spec.path)}`
   } else if (isSpecOpen && tickets.length === 0) {
     next = `/to-tickets ${at(spec.path)}`

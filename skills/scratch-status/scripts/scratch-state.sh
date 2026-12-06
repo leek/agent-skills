@@ -392,12 +392,17 @@ def parse_md(full_path: Path, rel_in_effort: str, kind: str) -> dict:
     elif kind == "spec":
         item["problem"] = one_line(extract_section(body, "Problem Statement|Problem"))
         oq_sec = extract_section(body, "Open Questions")
+        # One question per list item; a wrapped item's continuation lines are not more
+        # questions. A section written as plain paragraphs counts one per paragraph.
         oq_lines = [
             ln.strip()
             for ln in oq_sec.splitlines()
-            if ln.strip() and not re.fullmatch(r"[-*]*\s*(?:none\.?|n/a)\s*", ln.strip(), re.I)
+            if not re.fullmatch(r"[-*]*\s*(?:none\.?|n/a)\s*", ln.strip(), re.I)
         ]
-        item["open_questions"] = len(oq_lines)
+        oq_items = [ln for ln in oq_lines if re.match(r"(?:[-*+]|\d+[.)])\s", ln)]
+        if not oq_items:
+            oq_items = [p for p in re.split(r"\n{2,}", "\n".join(oq_lines)) if p.strip()]
+        item["open_questions"] = len(oq_items)
     elif kind == "decision":
         item["resolution"] = one_line(extract_section(body, "Resolution|Closed"))
     elif kind == "ticket":
@@ -570,7 +575,9 @@ def analyze_effort(slug_name: str, effort_dir: Path) -> dict | None:
         elif map_f and not is_closed(map_f) and decisions and all(is_closed(d) for d in decisions) and not spec_f:
             next_cmd = f"/to-spec {at(map_f['path'])}"
             next_why = "every decision is closed and no spec exists yet"
-        elif spec_f and not is_closed(spec_f) and spec_f.get("open_questions", 0) > 0 and not any(is_closed(t) or t["derived_status"] == "in progress" for t in tickets):
+        elif spec_f and not is_closed(spec_f) and spec_f.get("open_questions", 0) > 0 and not tickets:
+            # Once tickets exist, to-tickets has run its decision pass: a question still listed
+            # is carried by the tickets it gates (blocked or at a human-gate status).
             next_cmd = f"/grill-me {at(spec_f['path'])}"
             next_why = f"settle {spec_f['open_questions']} open question(s) in spec.md before building"
         elif spec_f and not is_closed(spec_f) and not tickets:

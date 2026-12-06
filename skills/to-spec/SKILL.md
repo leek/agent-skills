@@ -108,7 +108,7 @@ Each architectural decision (a schema shape, where a responsibility lives, a dep
 
 ## Open questions
 
-Decisions the conversation did not settle, one line each with the recommendation. Tickets that depend on one are blocked until it is answered. Omit the section when there are none: while it holds a line, the board's next step for the effort is `/grill-me`. A fact taken as given or a risk the user accepted is not an open question; it goes under Further Notes.
+Decisions the conversation did not settle, one line each with the recommendation. Tickets that depend on one are blocked until it is answered. Omit the section when there are none: while it holds a line and no tickets exist yet, the board's next step for the effort is `/grill-me`; once `to-tickets` has run, a question it left open is carried by the tickets it gates. A fact taken as given or a risk the user accepted is not an open question; it goes under Further Notes.
 
 ## Out of Scope
 
