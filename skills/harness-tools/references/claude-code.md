@@ -1,17 +1,17 @@
 # Claude Code
 
-The moves, their fallbacks, and the rules for every sub-agent are in [../SKILL.md](../SKILL.md). Verified against Claude Code 2.1.291–2.1.325 session logs (a named sub-agent got 0 of 266 wakes from its own background command, an unnamed one 175 of 230).
+The moves, their fallbacks, and the rules for every sub-agent are in [../SKILL.md](../SKILL.md). Tool names rechecked 2026-12-06 against Claude Code 2.1.337: the tools reference, and a headless init (`--safe-mode`) whose subagent tool is `Task`. Permission rules still match `Agent`. The wake counts below are from 2.1.291–2.1.325 session logs (a named sub-agent got 0 of 266 wakes from its own background command, an unnamed one 175 of 230).
 
 - **Typed agents** `leek-skills:<name>` load from this plugin's `agents/` when the plugin is installed. An install from `npx skills` alone has none.
 - **Model tier:** `model` (`haiku`, `sonnet`, `opus`).
 
 ## Dispatch and wait
 
-`Agent` in the foreground.
+`Task` in the foreground. The tools reference calls this tool `Agent`.
 
 ## Dispatch in the background
 
-`Agent` with `run_in_background: true` where offered (sub-agents may already default to the background), and **no `name`**: a named sub-agent becomes a teammate, and a teammate is never woken by its own background command, so it sleeps until you message it. Keep the `agentId` its result returns, and put the skill's label first in `description` (`<slug>--<NN> build`). Each completion notification wakes you; end the turn while you wait, and never poll.
+`Task` with `run_in_background: true` where offered (sub-agents may already default to the background), and **no `name`**: a named sub-agent becomes a teammate, and a teammate is never woken by its own background command, so it sleeps until you message it. Keep the `agentId` its result returns, and put the skill's label first in `description` (`<slug>--<NN> build`). Each completion notification wakes you; end the turn while you wait, and never poll.
 
 The interim notice that an unnamed agent "is waiting on its own background work" gets no reply: end the turn without text. The harness resumes it when that work ends.
 
@@ -25,7 +25,7 @@ The interim notice that an unnamed agent "is waiting on its own background work"
 
 ## Waiting on a background shell command
 
-Bash with `run_in_background: true`; the harness wakes you when it exits. With no background commands, `ScheduleWakeup` for a periodic check.
+Bash with `run_in_background: true`; the harness wakes you when it exits. A `Monitor` watch lasts 5 minutes by default and 30 at most (10 in a one-prompt `-p` run), so a longer idle watch is a background Bash command. A periodic check is `CronCreate` (one-shot or recurring, this session only). `ScheduleWakeup` only picks the next time of a `/loop`, or stops one with `stop: true`.
 
 ## Structured question
 

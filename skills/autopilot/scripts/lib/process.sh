@@ -3,9 +3,15 @@
 
 set -e
 
+# A dead pid makes ps exit 1. Under the caller's pipefail that status aborts the run, so a miss is empty.
 process_started_at() {
   local pid="$1"
-  ps -o lstart= -p "$pid" 2>/dev/null | sed 's/^[[:space:]]*//;s/[[:space:]]*$//'
+  ps -o lstart= -p "$pid" 2>/dev/null | sed 's/^[[:space:]]*//;s/[[:space:]]*$//' || true
+}
+
+process_pgid() {
+  local pid="$1"
+  ps -o pgid= -p "$pid" 2>/dev/null | tr -d '[:space:]' || true
 }
 
 pid_is_alive() {

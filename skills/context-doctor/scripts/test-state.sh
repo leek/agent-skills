@@ -49,7 +49,9 @@ rm "$tmp/link.md"; echo "replaced" > "$tmp/link.md"
 bash "$here/state.sh" restore "$b4" > /dev/null
 [ -L "$tmp/link.md" ] && [ "$(readlink "$tmp/link.md")" = "$tmp/victim" ] || fail "symlink not restored as a symlink"
 # State is private, and decline reads a file argument.
-[ "$(stat -f '%Lp' "$b4" 2>/dev/null || stat -c '%a' "$b4")" = 700 ] || fail "backup dir not private"
+# Probe stat -c with its output discarded. On GNU, stat -f is --file-system and that dump would ride along in a `||` capture.
+if stat -c '%a' "$b4" >/dev/null 2>&1; then mode=$(stat -c '%a' "$b4"); else mode=$(stat -f '%Lp' "$b4"); fi
+[ "$mode" = 700 ] || fail "backup dir not private"
 printf '{"fingerprint":"ccc"}\n' > "$tmp/d.jsonl"
 [ "$(bash "$here/state.sh" decline "$tmp/d.jsonl" | jq .added)" = 1 ] || fail "decline from a file"
 

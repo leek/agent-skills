@@ -366,8 +366,8 @@ launch_worker() {
   WORKER_ACTIVITY_FILE=""
   MODEL_CAPTURE_FILE=""
 
-  worker_pgid="$(ps -o pgid= -p "$worker_pid" 2>/dev/null | tr -d '[:space:]')"
-  runner_pgid="$(ps -o pgid= -p "$$" 2>/dev/null | tr -d '[:space:]')"
+  worker_pgid="$(process_pgid "$worker_pid")"
+  runner_pgid="$(process_pgid "$$")"
   if [[ "$worker_pgid" =~ ^[1-9][0-9]*$ && "$worker_pgid" != "$runner_pgid" ]]; then
     printf '%s\n' "$worker_pgid" >"$slot/pgid"
   fi

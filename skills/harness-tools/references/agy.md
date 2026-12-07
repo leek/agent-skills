@@ -1,6 +1,6 @@
 # agy
 
-The moves, their fallbacks, and the rules for every sub-agent are in [../SKILL.md](../SKILL.md). Verified against agy 1.4.12's live tool schema, checked against its logged calls; tool names rechecked 2026-11-17 against agy 1.5.10's live tool list (sources in `docs/research/`).
+The moves, their fallbacks, and the rules for every sub-agent are in [../SKILL.md](../SKILL.md). Tool names rechecked 2026-12-06 against agy 1.5.20's live init: `invoke_subagent`, `send_message`, `manage_subagents`, and `ask_question` are unchanged.
 
 - **Brief:** a sub-agent gets only its `Prompt`, so the brief is all it has.
 - **Typed agents:** agy cannot run them (its plugin install copies `agents/`, but drops a comma-string `tools:` and rejects Claude tool names). Start a `self` sub-agent with the typed agent's brief.

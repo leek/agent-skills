@@ -36,8 +36,13 @@ eq() {
   [ "$2" = "$3" ] || fail "$1: got '$2', want '$3'"
 }
 
+# Probe stat -c with its output discarded. On GNU, stat -f is --file-system and that dump would ride along in a `||` capture.
 file_mode() {
-  stat -f '%Lp' "$1" 2>/dev/null || stat -c '%a' "$1"
+  if stat -c '%a' "$1" >/dev/null 2>&1; then
+    stat -c '%a' "$1"
+  else
+    stat -f '%Lp' "$1"
+  fi
 }
 
 mkdir -p "$t/bin" "$t/stub-bin" "$t/home/.claude" "$t/tmp" "$t/s"
@@ -217,6 +222,17 @@ wait "$dead_pid"
 printf '%s\n%s\n' "$dead_pid" "Thu Jan  1 00:00:00 1970" >"$lock_dir/pid"
 expect_launched "dead owner"
 echo "ok a lock with a dead owner does not refuse the launch"
+
+# A dead pid's ps lookup must return empty under pipefail. An unguarded `ps | tr` aborts launch_worker.
+dead_ps="$(
+  set -euo pipefail
+  # shellcheck source=lib/process.sh
+  source "$here/lib/process.sh"
+  printf '%s\n' "$(process_started_at "$dead_pid")" "$(process_pgid "$dead_pid")"
+)" || fail "a dead pid's ps lookup aborted the shell"
+eq "dead pid start" "$(printf '%s\n' "$dead_ps" | sed -n '1p')" ""
+eq "dead pid pgid" "$(printf '%s\n' "$dead_ps" | sed -n '2p')" ""
+echo "ok a dead pid's start time and process group are empty"
 
 rm -f "$lock_dir/pid"
 touch -t 202001010000 "$lock_dir"

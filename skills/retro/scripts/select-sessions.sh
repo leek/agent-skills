@@ -51,7 +51,11 @@ if stat -c %Y / >/dev/null 2>&1; then stat_fmt=(-c $'%Y\t%n'); else stat_fmt=(-f
 newest() { xargs -0 stat "${stat_fmt[@]}" 2>/dev/null | sort -rn | head -n "$limit" | cut -f2-; }
 want() { local h; for h in "${harnesses[@]}"; do [ "$h" = "$1" ] && return 0; done; return 1; }
 read_log() { case "$1" in *.zst) zstd -dc -- "$1" ;; *) cat -- "$1" ;; esac; }
-mtime_iso() { date -u -r "$(stat -f %m "$1" 2>/dev/null || stat -c %Y "$1")" +%Y-%m-%dT%H:%M:%SZ 2>/dev/null || date -u -d "@$(stat -c %Y "$1")" +%Y-%m-%dT%H:%M:%SZ; }
+mtime_iso() {
+  local epoch
+  if stat -c %Y "$1" >/dev/null 2>&1; then epoch=$(stat -c %Y "$1"); else epoch=$(stat -f %m "$1"); fi
+  date -u -r "$epoch" +%Y-%m-%dT%H:%M:%SZ 2>/dev/null || date -u -d "@$epoch" +%Y-%m-%dT%H:%M:%SZ
+}
 
 # --- Claude Code: <project>/<uuid>.jsonl owns <uuid>/subagents/agent-*.jsonl ----------
 if want claude; then

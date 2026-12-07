@@ -726,6 +726,8 @@ run_skill_script_tests() (
     else
       echo "$t: exit $code" >&2
     fi
+    # Assertion lines (`FAIL ...` / `FAIL: ...`) sit above the log tail the tests print after them.
+    grep -E '^[[:space:]]*FAIL(:| )' "$dir/$i.out" 2>/dev/null | head -n 20 | sed 's/^/    /' >&2 || true
     tail -n 15 "$dir/$i.out" 2>/dev/null | sed 's/^/    /' >&2
   done
   if [[ -n "$failed" ]]; then

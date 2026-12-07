@@ -36,10 +36,10 @@ git worktree add --detach <main checkout>/.claude/worktrees/pr-<N>--fix-<k> <PR 
 Make it runnable the way step 5's worktree was. When its tests need a database of their
 own, name it `<app db>_pr<N>_fix<k>` and register it per
 [Scratch databases](gh-mechanics.md#scratch-databases). Then start one fixer per group
-in one message, in the background (Claude Code: `Agent`, `run_in_background: true`, no
-`name`, its `description` starting `pr-<N>--fix-<k>`, keeping the returned `agentId`; other
-harnesses: dispatch in the background per [harness-tools](../../harness-tools/SKILL.md)
-with a fresh context and the full brief, keeping each id). Its brief gives the worktree
+in one message, in the background (dispatch in the background per [harness-tools](../../harness-tools/SKILL.md)
+with a fresh context and the full brief, keeping each id; Claude Code: `Task` with
+`run_in_background: true`, no `name`, its `description` starting `pr-<N>--fix-<k>`,
+keeping the returned `agentId`). Its brief gives the worktree
 path, its findings' step 4 lines with links, its file list, the repo's `AGENTS.md` /
 `CLAUDE.md`, and these rules:
 
@@ -72,7 +72,7 @@ path, its findings' step 4 lines with links, its file list, the repo's `AGENTS.m
 
 Then end the turn and let the completion notifications wake you; never poll. An idle
 notification or completion from a fixer that has not reported is a stall, even when it says it is
-waiting on a background run: message that fixer at once (`SendMessage` to its `agentId` in Claude Code; other harnesses follow up per [harness-tools](../../harness-tools/SKILL.md)) to finish or say what blocks it.
+waiting on a background run: message that fixer at once (follow up per [harness-tools](../../harness-tools/SKILL.md); Claude Code: `SendMessage` to its `agentId`) to finish or say what blocks it.
 
 Completion criterion: every group has a fixer running or a report back.
 
@@ -92,8 +92,7 @@ dispositioned as blocked.
 
 Run the union of the fixers' focused test commands once on the merged tree, then step
 5's pre-push review over the whole fix range. A failure or review defect goes back to
-the fixer that owns the file, with the output (`SendMessage` to its `agentId` in Claude Code; other harnesses
-follow up per [harness-tools](../../harness-tools/SKILL.md)), and its new commits are merged as in step 3. Fix inline only what no
+the fixer that owns the file, with the output (follow up per [harness-tools](../../harness-tools/SKILL.md); Claude Code: `SendMessage` to its `agentId`), and its new commits are merged as in step 3. Fix inline only what no
 fixer owns. Then reply on each finding with its commit's SHA, `validated; push pending`,
 record the batch and push, as step 5 says.
 
