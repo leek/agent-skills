@@ -33,16 +33,17 @@ recorded head is an ancestor of the named PR's reviewed head, follow
 unverifiable parent remains a blocker. Never merge into that old base. Walk up the same way for
 PRs based on a named PR's head (its snapshot's `stacked_above`).
 
-- **An unnamed PR below a named one** gates it: the named PR cannot land before it. Ask
-  once, as a merge question, whether to take the whole chain from the bottom; otherwise
-  stop that PR with the unmerged base as its blocker. A PR the user includes is worked
-  like a named one, steps 1–7 with its own fix budget, never merged unreviewed.
-- **An unnamed PR above a named one** is not yours to merge or push to, but it is
-  retargeted after the merge below it (step 3), so it stays open on the right base.
-- **An integration PR** counts as named when the user named every PR above it: it
-  carries no code of its own until they land. Naming the integration PR alone names
-  its stack as a merge question: ask once whether to land every PR above it. On no,
-  it is not merged, since the trunk would receive an empty stack.
+- **An out-of-scope slice below a named one** gates it: stop the dependent with
+  `waits on #N (outside requested scope)`. Read its metadata to explain the blocker;
+  triage it only after the user explicitly includes it.
+- **An out-of-scope PR above a named one** stays untouched. After the merge below it,
+  report its needed retarget rather than editing its base, branch or review state.
+- **An integration PR is in scope only when named or selected by the user's broad
+  request**, such as the starting "all open PRs" snapshot. Naming every slice does
+  not include its integration PR, and naming only the integration PR does not include
+  its slices. Named slices may land into its existing integration branch; leave the
+  unlisted integration PR open, without reviewing, fixing, marking ready or merging
+  it. If only the integration PR is named, report its unmerged slices as blockers.
 
 A **native GitHub stack** (made with `gh stack`, generally available since
 [2026-10-06](https://github.blog/changelog/2026-10-06-stacked-pull-requests-generally-available))
@@ -54,11 +55,13 @@ gh api --paginate repos/{owner}/{repo}/issues/N/timeline --jq '[.[] | select(.ev
 ```
 
 A non-zero count means the PR is in a native stack. The per-PR flow below is not
-checked against one, so ask once, as a merge question, whether to land the stack with
+checked against one. If an atomic merge would include an out-of-scope PR, report
+that scope blocker. Otherwise ask once, as a merge question, whether to land the stack with
 `gh stack merge <top named PR>` (the user's command to run) or to hold.
 
 Completion criterion: every named PR sits in an ordered chain from the trunk upward,
-with each unnamed PR in it either included by the user or named as a blocker, and no
+with each out-of-scope prerequisite named as a blocker or an integration landing
+destination, and no
 PR is in a native stack the user has not decided on.
 
 ## Merge method
@@ -79,10 +82,10 @@ they enabled it).
 
 ## Merge in order
 
-Apply step 6's authorization rule to the stack as one decision. If the user named
-every PR or requested "all open PRs", report the order (`#101 → #102 → #103`, then
-`⇒ #100` for an integration PR) and proceed without another stack-approval question.
-Otherwise ask once for the missing scope. Deploy-branch approval, a conflicting
+Apply step 6's authorization rule within the requested scope. Report the named
+slices' order (`#101 → #102 → #103`), adding `⇒ #100` only when the integration PR
+is also in scope. Report excluded prerequisites as blockers and continue independent
+in-scope work; the stack never supplies missing authorization. Deploy-branch approval, a conflicting
 requested merge method, native stacks, and a force-pushed restack still have their own
 gates above or below. Then, for each PR above the integration PR (every PR when there
 is none), from the bottom up:
@@ -99,7 +102,8 @@ is none), from the bottom up:
    session lists the `mcp__leek-skills__ticket_board` tool and shows this stack's board,
    send each landed PR as `landed` in its `stack`, per
    [`ticket-board.md`](../../wayfinder/references/ticket-board.md)'s **Stacked PRs**.
-3. **Retarget** each PR based on its head to the merged PR's base. GitHub does this by
+3. **Retarget** each in-scope PR based on its head to the merged PR's base. Report
+   unlisted dependents' needed retargets without editing them. GitHub does this by
    itself only when the merged head branch is deleted; this skill deletes nothing, so
    retarget explicitly and skip a PR whose base already reads the landing branch. First record
    the commits the PR carries on top of the merged head, so step 4 has something to
@@ -132,7 +136,7 @@ is none), from the bottom up:
 Completion criterion: every PR in the chain is merged in order (or the run stopped on a
 named one), and every open PR that was based on a merged head now targets the landing
 branch or is named in the report with the retarget it still needs. An integration PR
-then merges as [Fixes inside a stack](#fixes-inside-a-stack) says.
+then merges as [Fixes inside a stack](#fixes-inside-a-stack) says only when it is in scope.
 
 ## Recover a rewritten parent
 
@@ -179,7 +183,9 @@ So a stack lands first and fixes once, wherever its shape allows. Replies and re
 on the stack's PRs go as one `pr.sh reply` batch per PR
 ([Reply and resolve](gh-mechanics.md#reply-and-resolve)).
 
-**Fix on the integration PR** when the stack has one:
+**Fix on the integration PR** when the stack has one and that PR is in scope. If the
+integration PR is unlisted, use per-PR fixes on the named slices instead; neither its
+branch nor its PR becomes a fix destination by implication.
 
 1. Finish step 4 for every PR above it, then check their hard
    [gates](gh-mechanics.md#merge-gates) and settle every QUESTION and merge question.
@@ -224,7 +230,7 @@ so.
 
 **Fix at the top** when the stack has no integration PR, the user named every PR in it
 (or "all open PRs"), and the trunk is not a deploy branch. The **top** is the
-highest PR you may push to; unnamed PRs above it are only retargeted.
+highest in-scope PR you may push to; unlisted PRs above it stay untouched.
 
 1. Finish step 4 for every PR in the stack, then check every PR's hard
    [gates](gh-mechanics.md#merge-gates) and settle every QUESTION and merge question
@@ -248,12 +254,14 @@ defects, so a deploy-branch trunk takes the per-PR path below. If the run stops 
 the top merges, the fixes stay on the top PR: the report names each merged PR whose fix
 is waiting there.
 
-**Per-PR fixes** otherwise. A fix pushed to a lower PR reaches the PRs above it through
-the trunk: it lands in the lower PR's merge commit, and the retarget puts each upper PR
-on that trunk. So no merge-up is needed by default, and none costs an upper PR a push.
+**Per-PR fixes** otherwise, including named slices whose integration PR is outside
+scope. A fix pushed to a lower PR reaches the PRs above it through the landing branch
+(trunk or integration): it lands in the lower PR's merge commit, and the retarget puts
+each in-scope upper PR on that branch. So no merge-up is needed by default, and none
+costs an upper PR a push.
 Test an upper PR for what its own fixes and its conflict resolution touched; the lower
-PRs' tests already passed on their own heads. Run the tests every PR's fixes touched
-once, on the top PR, before it merges.
+PRs' tests already passed on their own heads. Run the tests every in-scope PR's fixes
+touched once, on the highest in-scope PR, before it merges.
 
 Merge a lower branch into an upper one only when that upper PR's own fixes need the
 lower fix (they build on it, or its tests fail without it), and only on a PR the user

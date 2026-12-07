@@ -12,7 +12,14 @@ Take each named PR to **merged**, or to a stated blocker. By default, review the
 head, fix the initial findings, then allow one additional fix round for new BLOCKING
 or MAJOR findings. Validate and independently review each unpushed batch, then merge
 at the bounded checkpoint. Remaining findings go into a follow-up PR. Work only the
-PRs the user named, plus their required follow-ups. With more than one, or with one
+PRs the user named. **An explicit PR list is the complete triage scope.** Stack
+membership, dependencies and integration roles never add a PR to that list. Inspect
+unlisted PR metadata only to establish dependencies and landing destinations; take
+no review, comment, retarget, direct-push, ready or merge action on those PRs. Named
+slice merges may still land into an unlisted integration PR's existing branch.
+Report an unlisted prerequisite as a blocker; only a later user instruction can
+expand the list. Required follow-up PRs may be
+created as described below, but stay open and untriaged. With more than one, or with one
 whose base is another open PR's head (a stacked PR) or whose body says it merges after
 another PR, follow [Several PRs](references/several-prs.md), so the merge order is fixed before any
 fix is pushed and no PR merges ahead of one it depends on.
@@ -324,14 +331,14 @@ classified, the current batch is disposed of, no owner decision is pending, and 
 After merging, open the follow-up described in the shipping budget.
 The merge is pinned to the head sha you reviewed. CI status is not a gate: a pending
 required check queues the merge with `--auto`, and you do not come back if that run
-fails. **Never delete a branch**, by any route. Merge a PR whose base is a deploy branch,
-or a stacked PR when the user did not already name every PR in the stack (or pass "all
-open PRs"), only on the user's explicit approval in this conversation; a stack
+fails. **Never delete a branch**, by any route. Merge a PR whose base is a deploy branch
+only on the user's explicit approval in this conversation. Stack scope stays within
+the explicit list (or the snapshot selected by "all open PRs"); a stack
 lands bottom-up with merge commits and retargets per
 [`references/stacked-prs.md`](references/stacked-prs.md).
 
 **Merge questions.** Some gates are the user's decision, not a blocker: a stack whose
-scope is not already authorized above, a deploy-branch base without approval, a draft with unclear intent to ship, a conflict
+merge method needs approval, a deploy-branch base without approval, a draft with unclear intent to ship, a conflict
 whose resolution changes intent, or a fork you cannot push to (merge now, fix in a
 follow-up PR). Resolve these the same way as step 4's open questions: ping, then call
 the Skill tool with `grilling`. Stop only when the answer is to hold.

@@ -19,7 +19,7 @@ steps need all three.
    (a PR's order always wins over the user's), sorted bottom-up and printed before
    any write. A PR whose base is another open PR's
    head is **stacked**: [`stacked-prs.md`](stacked-prs.md)
-   builds its stack and owns its merge method, retargets, and fixes that must flow
+   identifies its stack without expanding scope, and owns its merge method, retargets, and fixes that must flow
    upward. A PR merges only after every PR before it on an edge shows `MERGED`; a
    stopped or queued one holds its dependents. Independent PRs keep the user's order.
 3. **Step 1 for all PRs at once.** Run `pr.sh state` once with every PR number (not
@@ -27,8 +27,9 @@ steps need all three.
    step 1's skip/narrow rule, then dispatch one `pr-reviewer`
    for each PR that still needs one, in the background, in one message (other harnesses:
    dispatch in the background per [harness-tools](../../harness-tools/SKILL.md) with a
-   fresh context and the full brief). A stack's integration PR waits for its own turn
-   after the landings, and steps 2–4 skip it until then.
+   fresh context and the full brief). An in-scope integration PR waits for its own turn
+   after the landings, and steps 2–4 skip it until then. An unlisted integration PR
+   remains outside triage even when every slice above it was named.
 4. **Steps 2 and 3 for all PRs.** Gather reviews and review state for every PR.
    Watch every PR's reviewers with one wait for the queue (several numbers in one
    `--in-flight` read), as the shipping budget says.
@@ -53,9 +54,11 @@ steps need all three.
    one `--in-flight` read of several numbers, then take each through step 6 in order.
    A PR on an edge still waits its turn, since its base changes when its predecessor
    merges.
-   A stack lands first and fixes once, on its integration PR or its top branch, per
-   [Fixes inside a stack](stacked-prs.md#fixes-inside-a-stack).
-   After a base PR merges, retarget each PR stacked on it; its step 6 re-checks
+   A stack uses an in-scope integration or top PR for a shared fix batch when
+   [Fixes inside a stack](stacked-prs.md#fixes-inside-a-stack) allows it; otherwise
+   fix its named PRs individually.
+   After a base PR merges, retarget each in-scope PR stacked on it; report any
+   unlisted dependent's needed retarget without editing it. Its step 6 re-checks
    against the stack's landing branch (the trunk, or the integration PR's branch),
    since its base and diff changed. Only a stack on per-PR fixes also gives each PR its
    own step 5, bottom-up; elsewhere a finding step 6 raises on a stack PR joins the

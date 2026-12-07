@@ -12,8 +12,12 @@ An **edge** `A → B` means B never merges before A has merged. Read each PR's
 
 1. **Stack bases.** A PR whose base is another open PR's head sits above that PR.
    [`stacked-prs.md`](stacked-prs.md#build-the-stack) builds each stack, walks to its
-   bottom, and adds the unnamed PRs it gates. Every stack becomes a chain of edges,
-   bottom-up, with the integration PR (`⇒ #N`) after every PR above it.
+   bottom, and records out-of-scope prerequisites as blockers. Every in-scope stack
+   becomes a chain of edges, bottom-up, with the integration PR (`⇒ #N`) last only
+   when it is in scope. An unlisted integration branch may receive named slice
+   merges without authorizing triage or merge of its own PR. That integration PR is
+   a landing destination, not a prerequisite that must merge before its slices;
+   interpret a slice's `based on #N` line accordingly.
 2. **Declared order.** A line in a PR body that names another PR as one to merge first:
    `Depends on #N`, `Merge after #N`, `Blocked by #N`, `Requires #N`, `Lands after #N`,
    `based on #N`, a stack line such as `Stack: <slug>#3, based on #102`, or an arrow
@@ -27,9 +31,8 @@ An **edge** `A → B` means B never merges before A has merged. Read each PR's
    below.
 
 A declared edge to a PR that already shows `MERGED` is satisfied: drop it. One to a PR
-that is open and not named gates its dependent like an unnamed PR below a stack: ask
-once, as a merge question, whether to include it; otherwise the dependent stops with
-`waits on #N` as its blocker. One to a PR that is `CLOSED` unmerged is a merge question
+that is open and outside scope gates its dependent: report `waits on #N (outside
+requested scope)` without adding that PR to the merge plan. One to a PR that is `CLOSED` unmerged is a merge question
 too: the author's dependency may be gone, or the work may have moved.
 
 ## 2. Sort
