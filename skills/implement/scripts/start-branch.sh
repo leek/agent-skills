@@ -23,9 +23,10 @@
 #      source's files: one the source deleted or renamed does not stay. Nothing is carried
 #      when the new branch already holds that content or a newer copy, or the repo ignores
 #      .scratch/<slug>/.
-#      An untracked copy in the main checkout is deleted when nothing under it is tracked
-#      there, the new branch's copy is as committed, neither copy holds a symlink (`diff`
-#      follows them), and `diff -r` shows the two equal; otherwise it stays ("differs").
+#      Then scratch-tidy.sh tidies the main checkout's copy (when this run made a worktree):
+#      each untracked file whose exact content the new branch holds or held is deleted, a
+#      tracked file modified that way is restored, and anything else (a symlink, unsaved
+#      content) stays ("differs").
 #      --reset-default (the user said yes): when local <default> is ahead of origin/<default>
 #      only by commits touching .scratch/<slug>, and the new branch holds the same
 #      .scratch/<slug>, moves <default> back to origin/<default> (`git reset --keep` in the
@@ -276,27 +277,15 @@ else
   fi
 fi
 
-# Step 3: the untracked copy the main checkout keeps.
-if [ "$co" != "$main" ]; then
-  loose=$(git -C "$main" status --porcelain --untracked-files=all -- "$dir" | grep '^??' || true)
-  if [ -n "$loose" ]; then
-    # Deleted only when it is byte for byte what the new branch holds: nothing tracked
-    # under it in the main checkout, the branch's copy as committed (no changed, untracked
-    # or ignored file), no symlink on either side (diff follows them, so a link and a file
-    # with the same content would read as equal), and diff -r silent.
-    links=1
-    if [ ! -L "$main/.scratch" ] && [ ! -L "$main/$dir" ] && [ -d "$co/$dir" ]; then
-      links=$(find "$main/$dir" "$co/$dir" -type l -print 2>/dev/null | grep -c . || true)
-    fi
-    if [ "$links" = 0 ] && [ -z "$(git -C "$main" ls-files -- "$dir")" ] \
-      && [ -z "$(git -C "$co" status --porcelain --ignored -- "$dir")" ] \
-      && diff -r "$main/$dir" "$co/$dir" >/dev/null 2>&1; then
-      rm -rf "${main:?}/$dir"
-      untracked=deleted
-    else
-      untracked=differs
-      echo ">> $main/$dir is untracked and differs from $name's copy; left as it is" >&2
-    fi
+# Step 3: the copy the main checkout keeps. scratch-tidy.sh deletes each file whose exact
+# content the new branch holds or held (and restores a tracked file modified that way), and
+# keeps the rest.
+if [ "$co" != "$main" ] && ! git -C "$co" check-ignore -q -- "$dir/"; then
+  tidy=$(bash "$(dirname "$0")/scratch-tidy.sh" "$slug" "refs/heads/$name")
+  if [ "$(printf '%s' "$tidy" | jq '.kept | length')" != 0 ]; then
+    untracked=differs
+  elif [ "$(printf '%s' "$tidy" | jq '.deleted + .restored | length')" != 0 ]; then
+    untracked=deleted
   fi
 fi
 

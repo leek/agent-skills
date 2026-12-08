@@ -39,8 +39,8 @@ Every skill that commits stages this way, so a parallel session's work never rid
    the notes of agents with `memory: project`, not a parallel session's work in progress, so they
    ride along in your commit: `git add -- .claude/agent-memory`, then name `.claude/agent-memory`
    in step 3's path list. Leave them out of a commit the caller restricts to named files (release's
-   version bump) and of a commit in an `implement-spec` ticket worktree, whose cleanup carries the
-   notes to the main checkout.
+   version bump) and of a commit in an `implement-spec` ticket worktree, whose notes that run carries onto
+   its integration branch before delivery.
 2. **Drop the overlaps.** For each of your files, `git diff -- <path>` (`git diff --cached` too if
    it is already staged). If it contains changes you did not make, leave that file out, the other
    session will commit it. If a file mixes your hunks with foreign hunks, stage only yours: `git add -p -- <path>`
