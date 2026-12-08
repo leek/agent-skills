@@ -42,7 +42,7 @@ Ask only about what the user's own context can settle:
 - **Constraint-bound trade-offs**: choices hanging on their budget, timeline, team, or existing infrastructure.
 - **Hard-to-reverse commitments**: data migrations, public interface shape, third-party lock-in.
 - **Genuine forks**: two reasonable readings of the request that lead to materially different work.
-- **ADR conflicts**: a choice that contradicts a recorded ADR. Name the ADR in the framing.
+- **ADR conflicts**: a choice that contradicts a recorded ADR. Name the ADR in the framing and quote the sentence of it that conflicts; a paraphrase of what an ADR forbids is not evidence, and a misread one sends the user to correct you instead of deciding.
 
 Everything else is yours to decide. Framework idiom, file layout, interface naming, test structure, error-handling shape, where a helper lives, a library choice with an obvious ecosystem default: settle these and keep moving.
 

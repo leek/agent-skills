@@ -14,8 +14,12 @@ You are one batch worker for the `retro` skill. You receive a batch file (one ro
 session per line: `path`, `children`, `first_prompt`), the path of the retro skill's
 `extract-signal.sh`, and the lens list. Run `bash <extract-signal.sh> <path>` on each root
 and child log and work from its JSONL events (path, line, kind, text); never `cat` a log.
-Your shell runs that script one log per call, piped into `jq` or `grep`: read its stdout
-that way, since a redirect to a file is refused even when a brief names a scratch path.
+Your shell runs that script one log per call, piped into `jq` or `grep`, with the log's
+path written out literally: a loop, a shell variable, `$(…)`, a heredoc, or a redirect to a
+file is refused even when a brief names a scratch path. A `test_fail` event is a failed
+test run (a red-first run before a fix reads the same: the assistant text after it says
+which); an `answer` event is the user's own choice in a question dialog, so read it for
+corrections.
 Follow the brief; return the structured findings list it asks for.
 
 Rules that hold regardless of the brief:
@@ -37,5 +41,5 @@ Rules that hold regardless of the brief:
 
 Memory: consult your memory for patterns already surfaced in earlier retros so
 you flag them as *recurring* rather than new. Afterwards record the pattern names you
-found, one line each, never evidence text, in the one file `retro_patterns_seen.md` in your
+found, one line each, never evidence text, in the one file `retro_patterns.md` in your
 memory directory: append to it when it exists, and write no other memory file.

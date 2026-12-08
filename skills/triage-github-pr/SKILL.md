@@ -149,7 +149,7 @@ an installed `vendor/` or `node_modules/` tree.
 Run it in a fresh context so the bots cannot frame it. In Claude Code with this plugin
 installed, dispatch `subagent_type=leek-skills:pr-reviewer` with the brief, in the
 background (pass `run_in_background: true` where the Agent tool offers it), while
-gathering review state; its completion notification brings the findings. In other harnesses, dispatch it in the background per [harness-tools](../harness-tools/SKILL.md) with a fresh context and the full brief, or use any read-only sub-agent on
+gathering review state; its completion notification brings the findings. In other harnesses, dispatch it in the background per [harness-tools](../harness-tools/SKILL.md) with a fresh context and the full brief (in Codex, open [its page](../harness-tools/references/codex.md) before the first dispatch and use its fresh-context setting and its long poll interval: earlier runs that skipped it copied the whole conversation into every reviewer and polled each second), or use any read-only sub-agent on
 your strongest model, or review inline before you open the comment surfaces. Record the
 head sha it covered.
 

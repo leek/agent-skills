@@ -28,7 +28,7 @@ Use this template for the PR body. Skip preambles, keep prose brief, and use the
 <optional: what could break on merge>
 ```
 
-Lines the caller needs (`fixes #NNN`, one line per closed ticket) go after Merge Danger, unchanged.
+Lines the caller needs (`fixes #NNN`, one line per closed ticket) go after Merge Danger, unchanged. When the work resolves a GitHub issue of this repository (the brief, spec or ticket names it, as in `GitHub #NNN`), write `Fixes #NNN` there even if the caller did not: a bare number anywhere else in the body does not close the issue on merge. Never for an id from another tracker, which would close an unrelated GitHub issue with the same number.
 
 ## Summary
 
