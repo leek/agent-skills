@@ -3,7 +3,7 @@ name: fix-github-issues
 description: Verify, triage, fix, and close review-bot GitHub issues one finding at a time.
 disable-model-invocation: true
 argument-hint: "Optional issue numbers or a label (defaults to the project's review-bot label, else ai-review)"
-allowed-tools: "Bash(gh repo view *) Bash(gh label list *) Bash(gh issue view *) Bash(gh issue list *) Bash(gh issue comment *) Bash(gh issue close *) Bash(bash ${CLAUDE_PLUGIN_ROOT}/skills/laravel-herd-worktrees/scripts/scratch-db.sh register *)"
+allowed-tools: "Bash(gh repo view *) Bash(gh label list *) Bash(gh issue view *) Bash(gh issue list *) Bash(gh issue comment *) Bash(gh issue close *) Bash(bash ${CLAUDE_PLUGIN_ROOT}/skills/laravel-herd-worktrees/scripts/scratch-db.sh register *) Bash(bash ${CLAUDE_PLUGIN_ROOT}/skills/laravel-herd-worktrees/scripts/bootstrap-worktree.sh *)"
 ---
 
 # Fix GitHub Issues

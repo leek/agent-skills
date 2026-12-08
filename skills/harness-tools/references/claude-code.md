@@ -29,4 +29,4 @@ Bash with `run_in_background: true`; the harness wakes you when it exits. A `Mon
 
 ## Structured question
 
-`AskUserQuestion`: up to 4 questions per call, 2–4 options each. Each question has a `header` (12 characters at most); each option a `label` and a `description`, and may have a `preview` (single-select only). `multiSelect: true` for a pick-several question.
+`AskUserQuestion`: up to 4 questions per call, 2–4 options each. Each question has a `header` (12 characters at most); each option a `label` and a `description`, and may have a `preview` (single-select only). `multiSelect: true` for a pick-several question. Some clients show no previews and refuse the call (`Only an option's label and description are shown here, not previews`): put what the user compares in your reply, then ask again with label and description only.
