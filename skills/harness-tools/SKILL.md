@@ -38,6 +38,8 @@ Use your harness's tool with the skill's own content (the brief, the agent type,
 
 **Structured question.** A click-to-answer question: the recommended option first and marked as recommended, real options only, and a free-text Other that the harness adds. When the skill asks for more questions or options than your tool takes, split them over further calls; when it asks for multi-select and your tool has none, ask that question in chat. Fallback: the same shape in chat: the question, the numbered options with the recommendation first, then wait for the answer.
 
+A skill may give an option a **comparison**: the snippet, mockup, diff, or draft the user weighs it by. Put it in the option's `preview` when your tool's schema lists that field. Otherwise a comparison that fits on one line goes in the option's description, and a longer one goes in your reply just before the question, in a fenced block under that option's label.
+
 Completion: the user supplied an answer. A question must never disappear before the user can answer it. A tool acknowledging delivery leaves the question pending. Follow the harness's waiting or chat fallback so the question stays visible and answerable; a status summary cannot replace an unanswered question.
 
 ## While background sub-agents run

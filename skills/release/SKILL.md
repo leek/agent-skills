@@ -51,7 +51,7 @@ session's uncommitted work. One release, one version, one tag, one GitHub releas
    bump and the commit. Done when `HEAD` is the release commit or there was nothing to bump.
 5. **Tag and push.** A pushed tag cannot be taken back, so first draft the step 6 notes and
    ask the user to confirm (a structured question ([harness-tools](../harness-tools/SKILL.md)): one single-select question,
-   **Tag and publish** first, its `preview` showing the version, the rule that chose the
+   **Tag and publish** first, its comparison showing the version, the rule that chose the
    bump, and the drafted notes; otherwise show the same in chat and wait). Act only on a
    yes. Then `git tag -a <version> -m "<version>: <summary>"`, then
    `git push origin <branch> <version>` in one command. Stop before the question when
