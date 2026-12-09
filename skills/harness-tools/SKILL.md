@@ -1,12 +1,12 @@
 ---
 name: harness-tools
-description: The tool each agent harness (Claude Code, Codex, Grok, agy) uses to start, follow up with, or stop a sub-agent, and to ask the user a structured question. Use when a skill names one of these moves and points here, or when you are not sure which tool your harness has for it.
+description: The tool each agent harness (Claude Code, Codex, Grok, agy) uses to start, follow up with, or stop a sub-agent, to message another session, and to ask the user a structured question. Use when a skill names one of these moves and points here, or when you are not sure which tool your harness has for it.
 user-invocable: false
 ---
 
 # Harness Tools
 
-Skills name a **move** (dispatch and wait, dispatch in the background, follow up, stop, waiting on a background shell command, structured question) and point here for the tool. This file holds what every harness shares: what each move means, its fallback, and the rules for every sub-agent. The tools are in one file per harness. Read only yours:
+Skills name a **move** (dispatch and wait, dispatch in the background, follow up, stop, waiting on a background shell command, message another session, structured question) and point here for the tool. This file holds what every harness shares: what each move means, its fallback, and the rules for every sub-agent. The tools are in one file per harness. Read only yours:
 
 | Harness | File |
 |---|---|
@@ -35,6 +35,19 @@ Use your harness's tool with the skill's own content (the brief, the agent type,
 **Stop.** Fallback: leave it running and say so in the report.
 
 **Waiting on a background shell command.** A long-running shell wait started from the main session (such as `wait-until.sh` or an idle watch). Fallback (no background commands): schedule a periodic check where the harness offers one, or name what is still running and treat it as the cap.
+
+**Message another session.** Ask or tell a separate top-level session, one the user started and not your sub-agent, something about work you share: who commits a file, whether it still holds a ticket. Fallback: the path the calling skill gives for no answer.
+
+- **Who.** The sessions working in this repo, from the main conversation only: a sub-agent reports the need to whoever dispatched it.
+- **What.** One message per question, complete on its own: the repo, the exact paths, what you need to know, and what you will do without an answer. Each message costs the other session a turn, so a reply that only says thanks is not sent.
+- **Meanwhile.** The thing you asked about stays as it is until the answer. Go on with everything that does not depend on it; with nothing else left, report what is waiting and end the turn. The wait ends at the reply, or at the notice that the other session went idle without one (your harness file).
+- **No answer proves nothing.** The other session can be busy, hold the message for its user, or be one you cannot list. Silence and a missing name both mean "unknown", so once the wait ends take the calling skill's no-answer path.
+
+A **claim id** names the session that holds a piece of work, so another session can ask it: `<session name>:<session id part>`. Your harness file says how to build yours. With no session name, use your name plus a short session-unique suffix.
+
+- **Asking the holder.** Send the whole claim id and the ticket path, and ask the session to compare the id part with its own session id, which only it can see. "Not my id" means the name was reused: it says nothing about the holder, so it counts as no answer.
+- **Your own claim.** A claim whose id part is yours is yours, even under an older name. Use that exact string again.
+- **A run's claim** (`autopilot:<run id>`, `implement-spec-<slug>-<run id>`) names no session: there is nobody to ask.
 
 **Structured question.** A click-to-answer question: the recommended option first and marked as recommended, real options only, and a free-text Other that the harness adds. When the skill asks for more questions or options than your tool takes, split them over further calls; when it asks for multi-select and your tool has none, ask that question in chat. Fallback: the same shape in chat: the question, the numbered options with the recommendation first, then wait for the answer.
 

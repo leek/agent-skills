@@ -27,6 +27,10 @@ The moves, their fallbacks, and the rules for every sub-agent are in [../SKILL.m
 
 Run the command in the background (or let the shell tool background it at its timeout) and wait for its completion notification; never poll in a loop.
 
+## Message another session
+
+No tool here is known to reach a separate top-level session (the message tools above reach only your own sub-agents). Use the fallback.
+
 ## Structured question
 
 `ask_question`: `questions` of `{question, options, is_multi_select}`. Options are plain strings with no description or preview: put each option's trade-off in its text, start the recommended one with `(Recommended)`, and show any preview in chat first. Ask a trivial yes/no in plain text instead.

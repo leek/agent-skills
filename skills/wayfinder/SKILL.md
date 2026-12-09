@@ -61,7 +61,7 @@ User invokes with a loose idea.
 User invokes with a map (its path or title). A ticket is optional, without one, you pick the next. With `all` after the map, this is a **map run**: read [references/map-run.md](references/map-run.md) first, it loops the steps below over the whole frontier.
 
 1. Load the **map**: the low-res view, not every ticket body.
-2. Choose the ticket. If the user named one, use it; otherwise take `next` from `ticket.sh frontier <slug> --kind decisions`. **Claim it** before any work: `ticket.sh claim <path> --as <session-unique id>`.
+2. Choose the ticket. If the user named one, use it; otherwise take `next` from `ticket.sh frontier <slug> --kind decisions`. **Claim it** before any work: `ticket.sh claim <path> --as <claim id>` (your session's, per [harness-tools](../harness-tools/SKILL.md)'s **Message another session**).
 3. Resolve it per its type: zoom as needed: fetch full bodies of related or closed tickets on demand; consult the skills the map's Notes name. If in doubt, grill.
 4. Record the answer through the tracker's Resolve operation (`ticket.sh resolve <path> --body-file <file>`), which closes the ticket. The map's Decisions so far is derived from the closed, resolved tickets, don't hand-append it.
 5. Add newly surfaced tickets (create-then-wire); graduate any fog the answer made specifiable, clearing each graduated patch from Not yet specified. If the answer reveals a ticket sits beyond the destination, use the tracker's Close operation (`ticket.sh close <path> --reason-file <file>`) to rule it out of scope (not Resolve, so it stays out of Decisions so far). Update tickets that remain valid; Close invalidated tickets as superseded with a short reason so their history remains intact.
