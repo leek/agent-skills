@@ -26,6 +26,10 @@ A finished child continues with `spawn_subagent` and `resume_from` set to its id
 
 For a command whose end is all you need, run it in the background (or let the shell tool background it at its timeout) and wait for its completion notification; never poll in a loop. For a command whose lines you must act on as they print, `monitor`; stop it with `kill_command_or_subagent`. A periodic check is `scheduler_create` (or `/loop`).
 
+## Message another session
+
+No tool here is known to reach a separate top-level session (the message tools above reach only your own sub-agents). Use the fallback.
+
 ## Structured question
 
 `ask_user_question`: like Claude Code's, but the pick-several flag is `multi_select` and there is no `header`. Up to 4 questions per call, 2–4 options each; options take `label`, `description`, and `preview`.

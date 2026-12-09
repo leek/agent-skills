@@ -47,7 +47,7 @@ The engineering pipeline is one straight line (**decide → spec → tickets →
 | `grill-with-docs` | user | Run a grilling session with domain-modeling alongside, capturing terms in GLOSSARY.md and decisions as ADRs while they land. |
 | `grilling` | model | Interview the user one decision at a time until reaching shared understanding, resolving each branch of the decision tree with recommended options and trade-offs. |
 | `handoff` | user | Compact the current conversation into a handoff document for another agent to pick up. |
-| `harness-tools` | model | Which tool each harness (Claude Code, Codex, Grok, agy) uses to start, follow up with, or stop a sub-agent, and to ask a structured question. The one place skills look these up. |
+| `harness-tools` | model | Which tool each harness (Claude Code, Codex, Grok, agy) uses to start, follow up with, or stop a sub-agent, to message another session, and to ask a structured question. The one place skills look these up. |
 | `implement` | user | Implement one work item end to end: scope and claim it when trackable, TDD at agreed seams, commit with each failure case's test and each changed predicate's readers listed, review, verify, and resolve it. |
 | `implement-spec` | user | Build a whole spec fast: parallel implementer subagents work the ticket frontier, each in its own worktree, merging onto one integration branch, with one verifier checking each ticket as it merges; then one review and one PR or a stack of PRs (it asks). Cuts the tickets first when the spec has none. |
 | `improve-codebase-architecture` | user | Scan a codebase for deepening opportunities, present them as a visual HTML report, then grill through whichever one you pick. |

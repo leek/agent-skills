@@ -542,7 +542,7 @@ if bad:
 check "skill files naming a Claude Code harness tool also point at harness-tools" \
   python3 -c '
 import os, re, sys
-claude = re.compile(r"\b(AskUserQuestion|SendMessage|TaskStop)\b")
+claude = re.compile(r"\b(AskUserQuestion|SendMessage|ListAgents|TaskStop)\b")
 bad = []
 for root, dirs, files in os.walk("skills"):
     if root.startswith(os.path.join("skills", "harness-tools")):
@@ -563,7 +563,7 @@ import os, re, sys
 base = "skills/harness-tools"
 text = open(base + "/SKILL.md", encoding="utf-8").read()
 want = {"Claude Code": "claude-code.md", "Codex": "codex.md", "Grok": "grok.md", "agy": "agy.md"}
-moves = ["Dispatch and wait", "Dispatch in the background", "Follow up", "Stop", "Waiting on a background shell command", "Structured question"]
+moves = ["Dispatch and wait", "Dispatch in the background", "Follow up", "Stop", "Waiting on a background shell command", "Message another session", "Structured question"]
 bad = []
 for move in moves:
     if "**" + move + ".**" not in text:

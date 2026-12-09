@@ -28,6 +28,10 @@ Codex limits how many agent threads are live at once. When `spawn_agent` fails w
 
 The shell is `exec`. Inside it, `tools.exec_command` runs the command (`yield_time_ms` caps at 30000) and a still-running command returns a `session_id`. Poll that session with `tools.write_stdin`, empty `chars`, and `yield_time_ms: 300000`: an empty poll waits 5000–300000 ms, so a shorter yield costs a full step for nothing. When `exec` itself yields (`Script running with cell ID`), resume that cell with `wait` and its `cell_id`. Between polls, send nothing: one waiting message covers the checkpoint, and the next message reports its verdict.
 
+## Message another session
+
+No tool here is known to reach a separate top-level session (the message tools above reach only your own sub-agents). Use the fallback.
+
 ## Structured question
 
 `request_user_input`, only when it is in your tool list for this turn (Plan mode): 1–3 questions, each with a `header` (12 characters at most), an `id`, and 2–3 single-select options of `label` and `description`. No `preview` and no multi-select: put a short snippet in the option description, or show side-by-side artifacts in chat first.
