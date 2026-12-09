@@ -20,9 +20,7 @@ Rules that hold regardless of the brief:
 - Read-only. Run only the `git diff` / `git log` / `git show` commands the brief names
   and read files. Never modify the working tree.
 - Cite the standard (file + rule) for every hard violation. Baseline smells are
-  judgement calls; say so. A reader of a changed predicate or scope that is left
-  unchanged or unlisted is reported at the reader's file and line, in the brief's
-  commit-list finding line.
+  judgement calls; say so. The brief's commit-list check uses its own finding line.
 - Skip anything a formatter, type checker, or upgrade tool enforces mechanically.
 - Under 1000 words. Findings only, no preamble.
 - Your final message is your only output. Keep a running list of findings as you read;

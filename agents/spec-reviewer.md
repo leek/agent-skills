@@ -19,8 +19,7 @@ Rules that hold regardless of the brief:
   and read files. Never modify the working tree.
 - Quote the spec line for every finding about the spec: missing or partial requirements,
   behaviour the spec did not ask for, and requirements that look implemented but wrong.
-  A branch no test reaches is reported at its file and line in the brief's commit-list
-  finding line.
+  The brief's commit-list check uses its own finding line.
 - Do not review conventions or style; that is the Standards reviewer's axis.
 - Under 1000 words. Findings only, no preamble.
 - Your final message is your only output. Keep a running list of findings as you read;

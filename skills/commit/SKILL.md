@@ -70,5 +70,8 @@ Every skill that commits stages this way, so a parallel session's work never rid
 
 Conventional Commits: `type(scope): summary`: imperative mood, lowercase, no trailing period,
 under 72 chars. Types: `feat`, `fix`, `refactor`, `docs`, `test`, `chore`, `perf`, `build`, `ci`.
-Scope optional. Add a short body only when *why* is not obvious from the diff. No attribution or
+Scope optional. Add a short body when *why* is not obvious from the diff, and always when the
+calling skill requires one (`implement`'s step 4 lists on a code-changing commit). Pass the body
+as a second `-m "<body>"` after the subject's `-m`, or write subject and body to a file and use
+`-F <file>` in place of `-m`; the rest of the command stays as step 3 shows it. No attribution or
 co-author trailers.

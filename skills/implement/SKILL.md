@@ -68,7 +68,7 @@ Finish the loop only when every acceptance criterion is covered at a chosen seam
 
 Run the repository's configured formatter on the paths you touched only (Pint, Prettier, Black, gofmt: whatever it configures), so a parallel session's uncommitted files stay as they are. Commit only work-item files, staged per the `commit` skill's [Staging](../commit/SKILL.md#staging) with a subject per its [Subject](../commit/SKILL.md#subject). Commit to the current branch (PR delivery created it before step 1); this step creates no branch or worktree. Record the paths you touched; review scopes to them (next step), so a parallel session's commits on the same branch neither get staged here nor reviewed there.
 
-Write the commit body before you commit: two lists, one line per entry, which `code-review` checks against the diff. The body is required on every commit that changes code, whatever the change's size.
+Write the commit body before you commit: two lists, one line per entry, which `code-review` checks against the diff. Every commit that changes code carries it, whatever the change's size, passed as the `commit` skill's [Subject](../commit/SKILL.md#subject) section says.
 
 ```text
 Failure cases:
@@ -77,7 +77,7 @@ Readers:
 - <changed predicate or scope> -> <file:symbol that reads it> -> <handled how>
 ```
 
-- **Failure cases.** Each new branch (condition, guard, early return, catch, status transition) and each changed predicate gets an entry, denial and repeated-call cases included. The named test exists and fails when that branch is removed. A commit with no behaviour change writes `Failure cases: none (<kind>, proved by <what>)`, the kind and proof per the `tdd` skill's [What needs a test](../tdd/SKILL.md#what-needs-a-test-and-what-proves-the-rest).
+- **Failure cases.** Each new branch (condition, guard, early return, catch, status transition) and each changed predicate gets an entry, denial and repeated-call cases included. A behaviour branch names a test that exists and fails when that branch is removed. A branch of a kind the `tdd` skill's [What needs a test](../tdd/SKILL.md#what-needs-a-test-and-what-proves-the-rest) section proves without a test writes `<branch> -> none (<kind>, proved by <what>)`, with that section's kind and proof; a commit holding only such changes writes `Failure cases: none (<kind>, proved by <what>)`.
 - **Readers.** A predicate or scope is a rule other code calls to decide something: a query scope or condition, a policy or gate check, a status or eligibility method, the meaning of a column or enum case. Search the whole repository for each one you changed (its name, its column, its enum case) and list every reader: jobs, commands, imports, exports, list endpoints and views included. Readers handled the same way may share a line that names each file. Handled how is `changed in this commit`, `unaffected: <why>`, or `left: <ticket or follow-up>`. With none changed, write `Readers: none`.
 
 Finish this step with every work-item change committed, each commit body carrying both lists, every foreign change untouched, and the checkpoint commit SHA recorded.
