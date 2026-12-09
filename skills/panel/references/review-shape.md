@@ -27,6 +27,14 @@ delete new files) and name that CLI. A path that was already dirty holds the use
 unsaved work: report it and leave it as it is. This isolation or tree check (not a
 per-CLI flag) is what enforces review-only.
 
+**Remove the worktrees you made.** Claude Code does not reliably clean these up: two
+runs on 2026-11-16 left 8 clean ones behind. Once every subagent has returned and the
+stray-write check is done, for each panelist whose worktree `git worktree list` still shows
+(Claude Code: `.claude/worktrees/agent-<agentId>`), run `git worktree remove <path>`, then
+`git branch -d worktree-agent-<agentId>`. Never `--force` or `-D`: a worktree git refuses
+(dirty or locked) and a branch it refuses both stay, named in the report. Remove only
+this run's panelists', matched by `agentId`.
+
 ## Report through `ReportFindings`
 
 In review shape, where the host has `ReportFindings`, report the clusters through it

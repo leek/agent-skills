@@ -632,6 +632,11 @@ check "bare-worktree notice speaks only in a bare Laravel worktree" \
     mkdir -p "$t/wsub"; touch "$t/wsub/artisan" "$t/wsub/composer.json"
     echo "gitdir: ../../.git/modules/worktrees/app" > "$t/wsub/.git"
     test -z "$(run "$t/wsub")" || exit 1
+    # Desktop app: the project dir is the main checkout, and only the input cwd names the worktree.
+    printf "{\"cwd\":\"%s\"}" "$t/wt" | CLAUDE_PROJECT_DIR="$t/main" bash hooks/bare-worktree-notice.sh | grep -q "no vendor/" || exit 1
+    mkdir "$t/main/vendor"; ln -s "$t/main/vendor" "$t/wt/vendor"
+    run "$t/wt" | grep -q "is a symlink" || exit 1
+    rm "$t/wt/vendor"
     mkdir "$t/wt/vendor"; test -z "$(run "$t/wt")"'
 check "scratch-state.sh classifies open, mismatched, and done efforts" \
   bash -c '

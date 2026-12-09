@@ -65,7 +65,8 @@ detached, wait with one call and never poll, distill, return `{ cli, status, poi
 
 In **review** shape, apply **Keep review read-only** from
 [`references/review-shape.md`](references/review-shape.md): worktree isolation or a working-tree
-baseline before the fan-out, a check for stray writes after every subagent returns.
+baseline before the fan-out, a check for stray writes after every subagent returns, then
+removal of the clean worktrees the run made.
 
 Per-CLI notes: why each flag in `scripts/launch.sh` is there, read-only options and their
 traps, structured-output flags, absent-vs-errored, auth: live in
