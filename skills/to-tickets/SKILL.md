@@ -28,7 +28,7 @@ Look for opportunities to **prefactor**: restructure first so the feature lands 
 
 Cut the spec into **tracer bullet** tickets:
 
-- Each ticket cuts a narrow but COMPLETE path through every layer it needs: for a typical Laravel feature: migration → model/factory → behavior (controller / FormRequest / action / job / Livewire / Filament) → route → feature test. Vertical, never a horizontal slice of one layer ("all migrations", "all the tests").
+- Each ticket cuts a narrow but complete path through every layer it needs: for a typical Laravel feature: migration → model/factory → behavior (controller / FormRequest / action / job / Livewire / Filament) → route → feature test. Vertical, never a horizontal slice of one layer ("all migrations", "all the tests").
 - A completed ticket is demoable or verifiable on its own; a route you can hit, a command you can run, a test you can watch pass.
 - Each ticket is sized to fit one fresh agent session.
 - When a spec exists, each ticket points to the parent's **Build Contract** and only the additional spec headings it needs; those heading links route progressive context, they do not restate the spec. On the spec-less path there is no Build Contract to link: carry the decisions the ticket needs inline instead.
@@ -48,7 +48,7 @@ Before the decision sweep, apply [Build schedule](references/build-schedule.md):
 
 **Granularity, blocking edges, and the axis you cut along are yours to settle.** Step 3's rules decide them, so don't run a review round on each: `grilling`'s **What still earns a question** keeps mechanical judgment off the user's plate.
 
-Questions a builder would otherwise raise mid-build belong here, while nothing is waiting on them. Run one read-only subagent (a domain-expert agent type when the harness offers one for the spec's domain) over the spec, the drafted breakdown, and the effort's `decisions/` and `research/`. Its brief: list every choice the build will have to make that these documents leave open, each with the tickets it touches, the line that leaves it open, and a recommended answer. Settled choices and pure implementation detail are not open decisions.
+Questions a builder would otherwise raise mid-build belong here, while nothing is waiting on them. Run one read-only subagent (a domain-expert agent type when the harness offers one for the spec's domain) over the spec, the drafted breakdown, and the effort's `decisions/` and `research/`: you wrote the breakdown, so the gaps you assumed away are invisible to you, and a reader new to it sees them. Its brief: list every choice the build will have to make that these documents leave open, each with the tickets it touches, the line that leaves it open, and a recommended answer. Settled choices and pure implementation detail are not open decisions.
 
 Ask them as structured questions ([harness-tools](../harness-tools/SKILL.md)) in batches of up to 4, recommended answer first (otherwise one message in chat), and fold each answer into the tickets it touches. When the sweep finds nothing open, say so. This is the effort's last decision pass: `implement-spec` skips its own sweep while no later commit changes the spec or tickets.
 
@@ -62,7 +62,7 @@ Publish in dependency order (**blockers first**) so each ticket's edges referenc
 
 Write step 4's answers to `decisions/` as one closed decision ticket titled **Build decisions**, per the tracker's format (`type: grilling`, `status: closed`, numbered after the existing decisions, the answers under `## Resolution`, or `None open` when the sweep found nothing), so every file there stays a decision ticket and `implement-spec` can tell the sweep ran.
 
-Do NOT close or modify the parent spec. Invoked directly on a spec-less map, close it with `ticket.sh set-status .scratch/<slug>/map.md closed`: `to-tickets` is then the handoff that ends the map. Invoked on a spec, leave the already-closed map alone.
+Leave the parent spec open and unedited: its completion is derived from its tickets, never written onto it. Invoked directly on a spec-less map, close it with `ticket.sh set-status .scratch/<slug>/map.md closed`: `to-tickets` is then the handoff that ends the map. Invoked on a spec, leave the already-closed map alone.
 
 First run `ticket.sh lint <slug> --fix`, which quotes the titles itself, and fix every entry left in its `errors` (statuses, blockers, the delivery ticket's place) until `ok` is true. Then commit the tickets where the spec is committed, so `implement` finds both in one place: run `bash <this-skill-dir>/../to-spec/scripts/publish-spec.sh <slug> -m "docs(scratch): <slug> tickets"`, with `--own <sha>` for each commit this session made on this branch (the spec's, when this session wrote it). It commits on `docs/<slug>-spec` when that branch exists or `HEAD` carries another session's commits, otherwise on the current branch, so tickets never ride along on an unrelated branch. `implement` carries a committed but unpushed effort directory onto its PR branch; an uncommitted one it cannot reach from a worktree.
 

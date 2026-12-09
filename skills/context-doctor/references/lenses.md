@@ -22,6 +22,10 @@ Tag a unit with every tag that fits. Recall matters more than precision; verific
 | `preference` | records how the user wants to work or be answered |
 | `verbose` | could say the same in half the words, or carries a long example or justification |
 | `volatile` | carries a value that drifts: a line number, count, version pin, size, or "the most recent X" |
+| `emphasis` | leans on volume instead of reason: all caps (IMPORTANT, MUST, CRITICAL), "be extra careful", "make sure to" |
+| `ritual` | adds a check or reasoning step on work not yet finished or already checked: "double-check", "re-read your work", a reviewer per step, a forced think or brainstorm format |
+| `mandate` | requires a sub-agent, a fan-out, or a fixed role with no size condition or stated reason |
+| `prescriptive` | fixes the order or method of steps whose order or method does not change the result |
 
 Each tagged unit also gets a **gist**: the unit's meaning in at most 15 words, written as an imperative or a fact, with no file-specific wording. Gists are how duplicates and conflicts across files get found, so two units that mean the same thing get the same gist.
 
@@ -66,6 +70,17 @@ Provenance goes with the narration: a rule states the current rule, and its tick
 8. Concise is not the goal; correct behaviour per token is. Never condense a constraint into ambiguity.
 9. A behavioural rule becomes tooling only when a named tool can enforce exactly that rule (formatter, linter rule, arch test, CI job, permission deny). Then: RELOCATE to that tool, with the config change.
 10. Drop a `volatile` value rather than refresh it. A corrected count, line number, or version pin goes stale again; cite the symbol, file, or command that holds the value instead, and keep a number only when the number is the rule ("index names under 64 characters").
+
+## Harness weight
+
+Structure written to cover a model's gap costs tokens, and can lower quality, once the model has closed it. The four tags above mark it; each resolves on evidence in the repo, and cleanup rule 7 wins over all four: a `safeguard` stays whatever else it carries.
+
+- `emphasis`: CONDENSE to the plain rule with when it applies and why, then judge the rule itself on its own merits. A unit also tagged `vague` is REMOVE when no rule is left once the emphasis goes ("be careful").
+- `ritual`: REMOVE when a check on the finished work already covers it; name that check. KEEP the single final check, and a re-check of state that changed since the last one (a new push, a merged predecessor, a retargeted base).
+- `mandate`: KEEP when the file states why the delegation pays (independence from another reviewer's view, a cheaper model for mechanical reading, a context too large for one window) or gives a size threshold below which the work runs inline. Otherwise UPDATE with that condition.
+- `prescriptive`: CONDENSE to the goal, its reason, and the completion criterion when no later step reads an earlier one's output and no gate depends on the order. KEEP when either holds.
+
+Whether a model now does something by default is settled by running the document, never by argument: with no such evidence, a `ritual` or `prescriptive` unit is INVESTIGATE, naming the eval or session check that would decide it.
 
 ## Scope
 

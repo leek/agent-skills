@@ -57,7 +57,7 @@ End the report with a **Top recommendation** section: which candidate you'd tack
 
 See [HTML-REPORT.md](HTML-REPORT.md) for the full HTML scaffold, diagram patterns, and styling guidance.
 
-Do NOT propose interfaces yet. Once the report is up, ask the user which candidate to explore (a structured question ([harness-tools](../harness-tools/SKILL.md)): the top recommendation first and marked recommended, then the next strongest up to 4 options, each option's `preview` an ASCII before/after sketch of that candidate's shape, and "Other" reaching the rest; otherwise ask in chat: "Which of these would you like to explore?").
+Leave interfaces out of the report: a candidate's interface comes out of step 3's grilling, after the user picks it. Once the report is up, ask the user which candidate to explore (a structured question ([harness-tools](../harness-tools/SKILL.md)): the top recommendation first and marked recommended, then the next strongest up to 4 options, each option's `preview` an ASCII before/after sketch of that candidate's shape, and "Other" reaching the rest; otherwise ask in chat: "Which of these would you like to explore?").
 
 **Leave the rest as leads.** The HTML report lives in a temporary folder, so a candidate the user does not pick is lost with it. Once the user picks, write each other `Strong` or `Worth exploring` candidate to `sweep`'s audit inbox, in the format its [Findings outside this issue](../sweep/SKILL.md#3-isolate-fix-verify) paragraph gives, with the candidate's files, problem, and solution as the finding. Skip `Speculative` ones, and name each file you wrote in chat.
 

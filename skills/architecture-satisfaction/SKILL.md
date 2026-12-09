@@ -66,7 +66,7 @@ The progress file is scratch state for long refactors and handoffs. Do not use i
 
 1. Inspect the current repository state: branch, uncommitted work, recent commits, test commands, app startup commands, and relevant architecture docs.
 2. Define the architectural target, constraints, current risks, and verification plan in the progress file, and get them approved (Define Satisfactory First) before any code edit.
-3. Make one significant, reviewable change at a time.
+3. Make one significant, reviewable change at a time: small verified checkpoints reduce risk and preserve rollback points.
 4. Live-test the affected behavior after each significant change. Prefer the project's real app/runtime checks when available, not only static checks.
 5. Run the relevant automated checks: tests, type checks, linters, formatters, build, migrations, or focused smoke scripts.
 6. Run an independent review after each significant change. Run the `code-review` skill against the checkpoint's starting commit, naming the Correctness and Design axes and passing the progress file's architectural target as the spec (Correctness runs as the `leek-skills:pr-reviewer` subagent and Design as `leek-skills:design-reviewer` where the harness has subagents, and inline otherwise), and brief Correctness with the Independent Review Focus below. The Design axis checks each checkpoint against the target, so the refactor does not drift toward a different design than the one approved. Where that skill is not installed, use an existing autoreview command or a separate review pass that looks for behavior regressions, missed callers, leaky abstractions, and test gaps.
@@ -74,18 +74,6 @@ The progress file is scratch state for long refactors and handoffs. Do not use i
 8. Commit each verified checkpoint when the user has asked for commits or the repository workflow expects checkpoint commits. Keep commits small and named after the architectural move, staged per the `commit` skill's [Staging](../commit/SKILL.md#staging) with a subject per its [Subject](../commit/SKILL.md#subject).
 9. Update the progress file with the checkpoint, evidence, decisions, and next action.
 10. Repeat until the stated architecture target is met, checks pass, and review finds no blocking issue.
-
-## Checkpoint Discipline
-
-Each checkpoint should have:
-
-- One coherent architectural change.
-- Passing or explicitly explained verification.
-- A reviewed diff.
-- A short commit message if committing.
-- A progress-file entry explaining what changed and why.
-
-Do not let several unrelated refactors accumulate before verification. Small verified checkpoints reduce risk and preserve rollback points.
 
 ## Independent Review Focus
 

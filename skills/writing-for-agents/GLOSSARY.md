@@ -205,3 +205,9 @@ _Failure mode._ An instruction that changes nothing because the model already do
 A leading word is a _technique_; No-Op is a _verdict_ on a line, and they cross. A leading word too weak to beat the default is a no-op (_be thorough_ when the agent is already thorough-ish), and the fix is a stronger word that passes the verdict (_relentless_), not a different technique. So the No-Op test (does it change behaviour versus the default?) is also how you grade whether a leading word is earning its repetitions. This is model-relative, not reader-relative: two people disagreeing over whether a line is a no-op disagree about the default, and settle it by running the skill, not by debate.
 
 _Avoid_: redundant instruction, restating the obvious, belaboring
+
+### Harness Weight
+
+_Failure mode._ Structure a document adds to cover a model's gap (emphasis, verification rituals, scripted reasoning, fixed step order, mandatory delegation, budgets smaller than the task) kept after the model has closed that gap. It is the **no-op** verdict applied to scaffolding rather than to a single instruction, and like it, model-relative: weight that paid for itself on one model generation costs tokens, and can lower quality, on the next. Cure: give the goal, its reason, and a **completion criterion**; check finished work once; raise effort before adding words; keep a structure only when it enforces a boundary or a run shows it helps.
+
+_Avoid_: scaffolding, over-prompting

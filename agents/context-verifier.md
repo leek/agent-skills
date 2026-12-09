@@ -31,8 +31,9 @@ Rules that hold regardless of the brief:
   or cites where it lives; it never writes a fresh number that will drift again.
 - A unit from a `generator-source` file is edited there, never in the generated file. A unit
   from a file with an `upstream` path is reported against that upstream path.
-- Judge every tagged unit against every cleanup rule and the scope rules in the lens file,
-  not only drift: no-op, one-off, vague, verbose, duplicate, wrong scope.
+- Judge every tagged unit against every cleanup rule, the scope rules, and the harness-weight
+  rules in the lens file, not only drift: no-op, one-off, vague, verbose, duplicate, wrong scope,
+  emphasis, ritual, mandate, prescriptive.
 - Absence needs proof. Glob and Grep skip gitignored, hidden, and symlinked paths, so zero hits
   never show that a file or directory is missing. Claim a file is missing only after a Read of
   that exact path fails; a claim about a directory's contents or a wildcard you cannot Read is

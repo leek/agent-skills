@@ -29,13 +29,13 @@ Read whatever exists; don't assume:
 
 ### 2. Present findings and ask
 
-Summarise what's present and missing, then take the sections in order; one section, one answer. Lead each with the recommended answer so the user can accept it in a word. Use a structured question ([harness-tools](../harness-tools/SKILL.md)); otherwise ask in chat and wait.
+Summarise what's present and missing, then ask whatever the sections below still need answered (most ask nothing) together in one structured question ([harness-tools](../harness-tools/SKILL.md)), each leading with the recommended answer so the user can accept it in a word; otherwise ask in chat and wait.
 
 **Section A: Issue tracker.** Markdown files under `.scratch/` are the only tracker these skills use: it needs no auth and keeps every map, spec, and ticket greppable next to the code. There is no choice to make here, so ask nothing: write `.agents/issue-tracker.md` from this skill's `issue-tracker.md` seed. Ask one question only if the repo already keeps this work somewhere other than `.scratch/`, and then only to confirm that path.
 
 **Section B: Triage status vocabulary.** Skip entirely if the `triage` skill isn't installed. If it is, ask exactly one question: keep the default status strings? (recommended: **yes**). Defaults: `needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`, `wontfix`. Collect overrides only on "no".
 
-**Section C (Domain docs.** Default to **single-context**) one `GLOSSARY.md` + `docs/adr/` at the repo root. Write it without asking. Offer multi-context (a root `GLOSSARY-MAP.md` pointing at per-module `GLOSSARY.md` files) only when exploration found real module boundaries (`app-modules/`, `modules/`, a monorepo layout). Found the old names? Include renaming them in the draft: `git mv` each `CONTEXT.md` to `GLOSSARY.md` and `CONTEXT-MAP.md` to `GLOSSARY-MAP.md`, then fix the map's links.
+**Section C: Domain docs.** Default to **single-context**: one `GLOSSARY.md` + `docs/adr/` at the repo root. Write it without asking. Offer multi-context (a root `GLOSSARY-MAP.md` pointing at per-module `GLOSSARY.md` files) only when exploration found real module boundaries (`app-modules/`, `modules/`, a monorepo layout). Found the old names? Include renaming them in the draft: `git mv` each `CONTEXT.md` to `GLOSSARY.md` and `CONTEXT-MAP.md` to `GLOSSARY-MAP.md`, then fix the map's links.
 
 ### 3. Confirm and write
 

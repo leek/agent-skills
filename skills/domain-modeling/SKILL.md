@@ -5,7 +5,7 @@ description: "Build and sharpen a project's domain model: its GLOSSARY.md and AD
 
 # Domain Modeling
 
-Actively build and sharpen the project's domain model as you design. This is the *active* discipline: challenging terms, inventing edge-case scenarios, and writing the glossary and decisions down the moment they crystallise. Merely *reading* `GLOSSARY.md` for vocabulary is not this skill, that's a one-line habit any skill can do. This skill is for when you're changing the model, not just consuming it.
+Actively build and sharpen the project's domain model as you design. Use it when changing the model: challenging terms, inventing edge-case scenarios, and writing the glossary and decisions down the moment they crystallise. Reading `GLOSSARY.md` for vocabulary needs no skill.
 
 Runs alongside `grilling` sessions (`grill-with-docs` is the front door that pairs the two), `wayfinder` grilling tickets, and `to-spec` synthesis: anywhere terms get decided. It's supporting work, not a pipeline stage: it never prints the pipeline end-of-session block, whether nested or run directly, the invoking skill (or the user's next step) owns routing.
 
@@ -72,7 +72,7 @@ If you find a contradiction, surface it: "Your code cancels entire Orders (`Orde
 
 When a term is resolved, update `GLOSSARY.md` right there. Don't batch these up: capture them as they happen. Use the format in [references/glossary-format.md](references/glossary-format.md). If sessions may run in parallel, re-read `GLOSSARY.md` immediately before writing and add only your entry, so a concurrent edit isn't clobbered.
 
-`GLOSSARY.md` must stay totally devoid of implementation details. It is a glossary, not a spec, a scratch pad, or a home for implementation decisions.
+`GLOSSARY.md` holds no implementation details: it is a glossary, not a spec, a scratch pad, or a home for implementation decisions.
 
 ### Offer ADRs sparingly
 

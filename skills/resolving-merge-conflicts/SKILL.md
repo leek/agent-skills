@@ -7,7 +7,7 @@ description: Resolve an in-progress git merge or rebase conflict while preservin
 
 1. **See the current state** of the merge/rebase. Check git history and the conflicting files.
 
-2. **Find the primary sources** for each conflict. Understand deeply why each change was made, and what the original intent was. Read the commit messages, check the PRs, check original issues/tickets.
+2. **Find the primary sources** for each conflict. Find what each side meant to do: its commit message first, then its PR or ticket when the commit does not say.
 
    **Superseded scratch commits.** In a rebase, a local commit that touches only `.scratch/<slug>/` often conflicts (add/add) because a merged PR carried the same files upstream and went on changing them. Compare the two: `git diff <upstream sha> <local sha> -- .scratch/<slug>`. When upstream holds everything the local commit has (closed tickets, added Resolutions, renumbered files), take upstream for every file and `git rebase --skip` the emptied commit, without asking. When the local side holds content upstream lacks, resolve it as any other hunk.
 

@@ -24,7 +24,7 @@ A fix to a shared component, class, or style covers every page that renders it. 
 
 ## Review
 
-Review a page (URL), screenshots, or a UI diff against every rule. Where the harness loads this plugin's agents, dispatch and wait ([harness-tools](../harness-tools/SKILL.md)) on one sub-agent: in Claude Code, the Agent tool with `subagent_type=leek-skills:ui-reviewer`, which arrives with these rules preloaded. Brief it with what to look at (URL, screenshot paths, or the diff command), the page's purpose, its main user, and the absolute path of `.agents/ui-design.md` when that file exists. Elsewhere, review inline yourself.
+Review a page (URL), screenshots, or a UI diff against every rule. When you built the page yourself, or the review spans several pages, dispatch and wait ([harness-tools](../harness-tools/SKILL.md)) on one sub-agent where the harness loads this plugin's agents (a reviewer that did not write the page sees what you missed): in Claude Code, the Agent tool with `subagent_type=leek-skills:ui-reviewer`, which arrives with these rules preloaded. Brief it with what to look at (URL, screenshot paths, or the diff command), the page's purpose, its main user, and the absolute path of `.agents/ui-design.md` when that file exists. Otherwise, and on a harness without these agents, review inline yourself.
 
 Report one line per finding: `<rule> · <where> · <what is wrong> → <fix>`. A rule the page meets stays silent. Done when every rule was checked against every state the page can reach, and each state you could not reach is named.
 

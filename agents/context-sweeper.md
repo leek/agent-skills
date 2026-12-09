@@ -22,5 +22,4 @@ Rules that hold regardless of the brief:
 - Sweep for recall: give a unit every tag that plausibly fits. Do not judge, rank, or fix.
 - Every unit gets a gist: its meaning in at most 15 words, an imperative or a fact, free of
   file-specific wording, so two units meaning the same thing get the same gist.
-- Read only the batch and the lens file. Modify nothing.
 - Output only one line per unit, in batch order: `<id> · <tags, comma-separated, or -> · <gist>`.
