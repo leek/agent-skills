@@ -53,7 +53,58 @@ The rule goes in the `.agents/ui-design.md` you loaded. With none, create it wit
 
 ## Rules
 
+### Redesigns
+
+#### Keep what works
+
+When you restyle or rebuild a page, carry over every control, popover, button and behaviour the old page had, unless the user said to remove it. Ask before dropping anything.
+
+- **Why:** a redesign is judged by what it adds. A lost popover, toolbar button or editable field reads as a regression, and the user has to notice it and ask for it back.
+- **Check:** list the old page's controls and states before you start. Afterwards each one is still reachable, or your report names it as removed and why.
+- **Example:** a chat redesign turned the composer's toolbar buttons into suggestion chips. Better: the chips sit above the composer as shortcuts, and the toolbar buttons stay.
+
+#### Build the chosen design faithfully
+
+When the user picks a design option (a mockup, a prototype, a screenshot of another product), build its layout, proportions and density as drawn, and combine options only the way the user said.
+
+- **Why:** the look is already decided. A build that keeps the idea but loses the proportions sends the user back for a second round.
+- **Check:** put a screenshot of the build beside the chosen option at the same width. Section order, widths, sizes, icon use and what sits on one line match. Each difference is in your report with its reason.
+- **Example:** the user chose "option 2's structure with option 1's header". Better than a blend of both everywhere: option 2's page with option 1's header on top, nothing else from option 1.
+- **Except:** the mockup's own app shell or top nav, which never replaces the real app's.
+
+#### Offer real alternatives
+
+When asked for design options, give two or three that differ in layout or flow, not only in styling, and say which you would pick and why.
+
+- **Why:** the user picks and mixes parts of options. Options that differ only in colour give nothing to choose between.
+- **Check:** each option moves where things sit or how the task flows, and each uses the app's real shell, real field names and plausible data.
+- **Example:** three places for a workspace switcher (in the icon rail, in the topbar, atop the side panel), each with what it gives up, rather than one layout in three colour schemes.
+
 ### Layout
+
+#### Nothing wraps when there is room
+
+Keep labels, cell values, badges, buttons, filter names and one-sentence helper text on one line. When one wraps, first give it the room on the screen (a wider column or dialog, the badge on the name's line), then shorten the words.
+
+- **Why:** a wrapped line doubles a row's height and splits one fact across two lines, so a list holds half as many rows and reads ragged.
+- **Check:** at a common desktop width (1440px), no table cell, filter label, badge, button or one-line helper breaks onto a second line. A cell that cannot fit becomes two columns, not two lines. A dialog wide enough for its content does not scroll sideways or wrap its options.
+- **Example:** an orders table showed the assignee under the customer's name in one cell, two lines per row. Better: Assignee as its own column, sortable and filterable. "Payments made through a card, bank transfer or another connected provider are not counted." became "Payments through a connected provider are not counted."
+
+#### Chrome stays small
+
+Keep secondary controls compact (search fields, view tabs, badges, stat cards, breadcrumbs, the top bar) and put small facts in a corner or beside the title rather than on a row of their own.
+
+- **Why:** in a work app the rows are the content. Every pixel of padding, every oversized badge, and every row holding one small control pushes data off the screen.
+- **Check:** no row holds a single small control or badge. A secondary action is an icon rather than a full-width button. Stat cards, tabs and badges use the small sizes; the top bar is no taller than its controls need.
+- **Example:** an "Add note" bar took a full row above a record. Better: a small note icon beside the record's title, shown on hover. A "Download PDF" button on its own line became a grey PDF icon in the header that turns red on hover.
+
+#### Working surfaces fill the window
+
+Make a working surface (a calendar, an inbox, an editor, a data table) fill the height and width under the top bar, scroll inside itself, and keep its column headers and row actions sticky.
+
+- **Why:** a fixed-height box inside a scrolling page leaves dead space below it and gives the user two scrollbars to manage.
+- **Check:** one scrollbar per pane. The table or editor reaches the bottom of the window. Column headers stay visible while scrolling, without heavy scripting.
+- **Except:** reading pages and forms keep a comfortable max width.
 
 #### Align and group
 
@@ -84,7 +135,7 @@ Keep a second level of tabs when it is scoped to something narrower than the fir
 Give accent colour, weight, and size to the one thing per area that needs attention; keep the rest neutral.
 
 - **Why:** emphasis is relative. When every value is blue, nothing stands out and the user reads all of them.
-- **Check:** squint at the screen; what stands out must be the most important thing there. Accent marks one state (selected, changed from the default, needs action), never a whole kind of element.
+- **Check:** squint at the screen; what stands out must be the most important thing there. Accent marks one state (selected, changed from the default, needs action), never a whole kind of element. The chrome is neutral, not brand-coloured. Hover, selected and background fills are each clearly different from one another. Logos sit on white, never on a brand or tinted fill.
 - **Example:** a settings list showed every current value as a blue chip. Better: only the value that needs attention is blue; the others are grey chips.
 
 #### No template filler
@@ -163,7 +214,7 @@ Build dark mode as its own palette, not an inverted light mode: a dark-grey base
 Show each value in the form its data type calls for, so the user sees the type before reading the text.
 
 - **Why:** colour, icon, position, and weight are taken in before any reading. In a plain-text table the user must read every cell to find the one inactive row.
-- **Check:** categories are tags with one consistent colour per value. Status is icon + colour + word, never colour alone. Numbers are right-aligned with tabular figures. Out-of-play rows (inactive, archived) are dimmed as a whole row. The first column is the one that identifies the row (merchant, customer, title), not the date. Long values truncate with an ellipsis and show in full on hover (where the ellipsis goes: [Truncate where values differ](#truncate-where-values-differ)).
+- **Check:** categories are tags with one consistent colour per value. Status is icon + colour + word, never colour alone. A value with an icon of its own shows that icon wherever it appears: table cell, filter option, select option, badge. Different kinds of thing get different icons, each picked for what the thing is (a web form is not a sheet of paper), and a list's heading icon differs from its items'. Numbers are right-aligned with tabular figures. Out-of-play rows (inactive, archived) are dimmed as a whole row. The first column is the one that identifies the row (merchant, customer, title), not the date. Long values truncate with an ellipsis and show in full on hover (where the ellipsis goes: [Truncate where values differ](#truncate-where-values-differ)).
 - **Example:** an employee table in plain text. Better: department as a tag with a coloured dot, employment as green "✓ Active" or red "✕ Inactive", years right-aligned, inactive rows greyed out, long emails truncated.
 
 #### Truncate where values differ
@@ -264,8 +315,17 @@ Show what most users need at first glance, and put the rest one interaction away
 Put each fact on screen once, in the element that shows it best, and cut any label, subline, or intro that restates what a value, badge, or heading already says.
 
 - **Why:** every line of helper text costs reading time, and when most of it repeats what is already visible, users stop reading helper text at all, including the line that matters. Generated UI copy is especially prone to this: it explains each row as if the rest of the screen did not exist.
-- **Check:** for each subline, intro, or caption, cover it and ask what the user loses. When the answer is nothing because a badge, value, or heading already says it, delete it. A subline stays only when it adds something the row cannot show: a price or rate, a time window ("Since Nov 1"), a limit's source, a consequence. Section intros that summarise the rows below go. A heading gets a subtitle only when it states a fact the heading does not ("Analytics" needs no "Understand your data better"). A menu or card list gets a blurb under each item only when the names alone cannot tell the items apart (plan tiers, settings), and then only on the items that need it.
+- **Check:** for each subline, intro, or caption, cover it and ask what the user loses. When the answer is nothing because a badge, value, or heading already says it, delete it. A subline stays only when it adds something the row cannot show: a price or rate, a time window ("Since Nov 1"), a limit's source, a consequence. Section intros that summarise the rows below go. A heading gets a subtitle only when it states a fact the heading does not ("Analytics" needs no "Understand your data better"). A menu or card list gets a blurb under each item only when the names alone cannot tell the items apart (plan tiers, settings), and then only on the items that need it. Colour legends ("Green = on track, amber = at risk…"), disclaimers ("AI estimate, shown to everyone") and captions that explain how to read the screen go too: when colour and icons cannot carry the meaning, fix the label.
 - **Example:** a "Plan & usage" panel showed a "Free plan" badge and "$0.00" estimated cost, yet also opened with "Free plan, courtesy of the provider: nothing is charged. Usage is still measured.", put "Courtesy of the provider" under Balance, and "Not charged: free plan" under Estimated cost. Better: drop all three. Keep "1 GB free, then $0.25 per GB-month" under Storage, "Since Nov 1" under This month, and "Custom, set by support" under Daily limit, because each adds a fact nothing else on the screen shows.
+
+#### Hide what has nothing to say
+
+Render a control or section only when it has something to show or do: Clear filters only with a filter set, Save only when something changed, a section only when it has content, a checklist item only while it is open.
+
+- **Why:** an idle button or an empty section is one more thing to read on every visit, and users learn to ignore the area it sits in.
+- **Check:** load the page with no filters, no edits and empty data. Nothing offers an action that would do nothing, and nothing reads "No items" where hiding the block loses nothing. A dialog with a close X has no extra Close button. A skeleton loader has no "Loading…" text on top of it.
+- **Example:** a list showed "Clear filters" with no filter set, a "Save view" button on an unchanged view, and a "Blocked: none" row. Better: all three appear only when they apply.
+- **Except:** an empty state that teaches the next step ([Teach in place](#teach-in-place)) stays.
 
 #### Hover-reveal secondary actions
 
@@ -328,11 +388,35 @@ Under a setting or action, say what the current choice will actually do for this
 
 #### Tooltips on icon-only controls
 
-Give every icon-only control a tooltip that names its action, and use the same name as its accessible label.
+Give every icon-only control a tooltip that names its action, and use the same name as its accessible label. Put tooltips nowhere else: not on text, badges, values or column headers to explain them.
 
-- **Why:** icons are ambiguous (⇅ is sort or reorder; ≡ is filter or menu). A tooltip settles it without costing space.
-- **Check:** the tooltip shows on hover and on keyboard focus; `aria-label` matches it. An icon that is both ambiguous and used often gets a visible text label instead.
-- **Example:** a toolbar of sort, filter, group, search, and settings icons; hovering the magnifier shows "Search".
+- **Why:** icons are ambiguous (⇅ is sort or reorder; ≡ is filter or menu). A tooltip settles it without costing space. A tooltip that explains text or a value hides copy that is either unneeded or belongs on the screen, and a screen full of them teaches users to ignore all of them.
+- **Check:** the tooltip shows on hover and on keyboard focus, quickly; `aria-label` matches it. An icon that is both ambiguous and used often gets a visible text label instead. No tooltip sits on a non-icon element.
+- **Example:** a toolbar of sort, filter, group, search, and settings icons; hovering the magnifier shows "Search". An "Active accounts" column header with an explanatory tooltip became a plainer header with none.
+
+#### Choices are cards
+
+Show a choice of two to four options as side-by-side cards of equal height, each with an icon (or the product's logo), a label and a short muted description, rather than a column of bare radio buttons.
+
+- **Why:** a bare radio list hides what each option means, and reads as unfinished next to designed controls. A card says what the choice does before it is made.
+- **Check:** no plain radio list of two to four options in a form or dialog. Cards in a row share one height whatever their text length. Fields that depend on the choice stay hidden until one is picked.
+- **Example:** an "AI provider" setting was two radios, "OpenAI" and "Anthropic", with setup fields below both. Better: two equal cards with each logo and a one-line description, and the setup fields shown only for the selected card.
+
+#### Disable, don't hide, and say why
+
+When an option exists but cannot be used right now (a feature that is off, a resource that is not working, a choice that conflicts with another), show it disabled with a short reason, and link to where the user can fix it.
+
+- **Why:** a hidden option looks missing, and the user files a bug or a support ticket. A disabled option with its reason tells them what to change.
+- **Check:** mutually exclusive options disable each other instead of failing on save. Each disabled option names its reason in one short line, with a link when the user can act. Options shown only for a demo or a plan they do not have are faded, not removed.
+- **Example:** a "Pay with credits" option vanished when the credits feature was off. Better: it shows greyed with "Turn on credits in Billing settings", where "Billing settings" is a link.
+
+#### Problems show where they apply
+
+Show an error or warning on the item it concerns, as compactly as that item allows (a red icon, a danger badge), and escalate colour with urgency.
+
+- **Why:** a large banner away from the item reads as a page failure and still leaves the user hunting for which item it means. A success mark on something broken is worse than no mark.
+- **Check:** each error sits beside its item. Nothing broken shows a success colour or a green check. A deadline warning turns from warning to danger as it gets close (for example under seven days).
+- **Example:** a phone number that could not send texts had a green SMS icon, while a long red message filled the top of the settings page. Better: the number's SMS icon turns red, with the reason beside it, and the page-level message goes.
 
 #### Clickable looks clickable
 
@@ -350,6 +434,34 @@ When text tells the user to go somewhere else to act (a settings tab, another pa
 - **Check:** search the copy for directions: "go to", "from", "in", "open", "visit", and breadcrumb arrows (›, >). Each destination the app can reach is a link on the destination's name, opening the exact tab or anchor, in the same tab for in-app places and a new tab for outside sites. The link appears only when the current user can open that place; otherwise the copy names who can. Error toasts, banners, empty states and disabled-control reasons count as copy.
 - **Example:** a disabled "Send invoice" button explained "Add a billing email first. You can set it in Settings › Billing." as plain text. Better: "Settings › Billing" is a link that opens the Settings page on its Billing tab, at the billing email field.
 - **Except:** a place with no URL (a native OS setting, a physical device), where the words are all there is.
+
+### Consistency
+
+#### Reuse the app's component
+
+Before you build a control, find where the app already does the same job and use that component, its styles and its behaviour.
+
+- **Why:** a custom twin always differs a little (a different hover, a missing preview, no sticky header, no unsaved-changes guard) and then drifts further. Users notice that two screens do one thing two ways.
+- **Check:** search the codebase for the same job (a table, a confirm dialog, a toggle, a template picker, a status menu, a person cell) before writing markup, and name the component you reused. Hover, active, focus and empty styles match the other pages. An editor's preview and its output render with the editor's own line height and spacing.
+- **Example:** a report page drew its own table with its own header, tabs and buttons. Better: the app's standard table shell, which brings sticky headers, the usual toolbar position for actions, filters instead of tabs, and the same look as every other list.
+
+### Feel
+
+#### Nothing shifts
+
+Keep icons, rows and bars on the same pixel while the page loads, a sidebar collapses or expands, the user scrolls, or a hover state changes.
+
+- **Why:** movement the user did not cause reads as a broken page, and a one-pixel jump is visible on every navigation.
+- **Check:** compare screenshots before and after each state change at the same zoom: navigation icons, headers and buttons do not move. A border between two bars is one 1px line, and it does not add height that makes a sticky element slide. Hover changes colour, not size. Items the user just voted on or edited stay where they are until the next load.
+- **Example:** collapsing a sidebar slid its icons sideways while group labels faded out. Better: the icons stay fixed through the whole animation and only the labels fade.
+
+#### Instant where it can be
+
+Make toggles, checkboxes, votes, bookmarks and filters respond on the click, before any server round trip, and do work in the browser when it needs no server data. Load a short dropdown's options with the page.
+
+- **Why:** a control that waits on the network feels broken, even when the wait is short. A spinner on every filter open makes the whole app feel slow.
+- **Check:** clicking a toggle or vote changes it at once and rolls back only if the request fails. Opening a filter or select sends no request. Unchecking an option that changes nothing on the server blocks nothing.
+- **Example:** a "Save for later" ribbon waited for the request before filling. Better: it fills and animates on the click.
 
 ### Accessibility
 
