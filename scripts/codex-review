@@ -1,0 +1,14 @@
+#!/bin/bash
+# One isolated, non-interactive local review. The brief comes from stdin.
+set -e
+case "${1:-}" in
+  pr-reviewer|spec-reviewer|standards-reviewer|design-reviewer|finding-verifier|deepening-scout|ui-reviewer|test-auditor|module-designer|context-verifier|context-sweeper|smell-sweeper|upgrade-impact-scout) ;;
+  *) echo "Expected a local read-only review role" >&2; exit 2 ;;
+esac
+role="${CODEX_HOME:-$HOME/.codex}/agents/$1.toml"
+test -r "$role" || { echo "Missing $role" >&2; exit 1; }
+instructions=$(python3 -c 'import sys,tomllib;print(tomllib.load(open(sys.argv[1],"rb"))["developer_instructions"])' "$role")
+brief=$(cat)
+test -n "$brief" || { echo "Missing brief" >&2; exit 1; }
+printf '%s\n\n%s\n\n%s\n' "$instructions" "Read-only review. Return any proposed memory change to the parent. Use only local read commands." "$brief" |
+  codex exec --ignore-user-config --ephemeral --sandbox read-only -c 'approval_policy="never"' -c 'web_search="disabled"' -

@@ -1,0 +1,8 @@
+#!/bin/bash
+set -e
+case "${1:-}" in
+  codex) mode=doctor ;;
+  instructions) mode=audit ;;
+  *) echo "Usage: scripts/doctor codex|instructions [project]" >&2; exit 1 ;;
+esac
+exec python3 -B "$(dirname "$0")/codex_install.py" "$mode" "${2:-$PWD}"

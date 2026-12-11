@@ -187,7 +187,19 @@ This copies the skills only. The typed subagents in [`agents/`](./agents) come w
 /plugin install leek-skills@leek-agent-skills
 ```
 
-### Codex (plugin marketplace)
+### Codex alongside Claude Code
+
+Keep the Claude plugin installed. From this checkout, with Python 3.11+, Git, Bun and Codex CLI on PATH, run:
+
+```bash
+scripts/sync-installs --codex -n
+scripts/sync-installs --codex
+scripts/doctor codex
+```
+
+Review the five new commands in Codex `/hooks` and start a fresh session. From your project, run `~/.codex/leek-skills/board watch` in another terminal. The [side-by-side guide](docs/codex.md) covers role dispatch, memory, hook limits, backups and the dashboard. This route keeps the existing skill names, including explicit `$implement-spec`, and uses the same agent sources as Claude.
+
+### Codex (plugin marketplace only)
 
 Codex reads the same `.claude-plugin/marketplace.json`:
 

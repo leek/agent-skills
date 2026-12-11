@@ -101,6 +101,26 @@ fi
 STUB
 chmod +x "$t/bin/claude-stub"
 
+# Give the same worker a Codex transport. The final message goes to a file,
+# separately from the event stream. A missing cwd or result flag fails the test.
+cat >"$t/bin/codex-stub" <<'STUB'
+#!/bin/bash
+set -e
+test "$1" = exec
+while [ "$#" -gt 1 ]; do
+  case "$1" in
+    --cd) cd "$2"; shift ;;
+    --output-last-message) result_file=$2; shift ;;
+    --output-schema) test -r "$2"; shift ;;
+  esac
+  shift
+done
+result=$("$AUTOPILOT_CLAUDE_BIN" -p "$1")
+printf '%s\n' "$result" | jq -ec '.structured_output' >"${result_file:?}"
+echo '{"type":"turn.completed","usage":{}}'
+STUB
+chmod +x "$t/bin/codex-stub"
+
 # ticket <repo> <NN-name> <frontmatter lines> [body]
 ticket() {
   mkdir -p "$1/.scratch/foo/tickets"
@@ -130,6 +150,7 @@ ap() {
     env -u AUTOPILOT_MODEL -u AUTOPILOT_EFFORT -u AUTOPILOT_TMUX_CHILD -u AUTOPILOT_TMUX_ENV_FILE \
       HOME="$t/home" CLAUDE_CONFIG_DIR="$t/home/.claude" TMPDIR="$t/tmp" \
       AUTOPILOT_CLAUDE_BIN="$t/bin/claude-stub" AUTOPILOT_POLL_SECONDS=0.2 \
+      AUTOPILOT_CODEX_BIN="$t/bin/codex-stub" CODEX_HOME="$t/home/.codex" \
       STUB_DIR="$stub_dir" TICKET_SH="$ticket_sh" \
       bash "$autopilot_sh" "$@" 2>"$t/err"
   )
@@ -138,6 +159,16 @@ ap() {
 derived() {
   bash "$ticket_sh" --root "$1" frontier foo | jq -r --arg n "$2" '.tickets[] | select(.number == $n) | .derived'
 }
+
+# Codex takes the same build, verify and finish path as Claude.
+r="$t/codex"
+new_repo "$r"
+ticket "$r" 01-a $'blocked-by: []\n'
+commit_repo "$r"
+out="$(ap "$r" "$t/codex-stub" --provider codex --root .scratch/foo)" || fail "Codex provider: $out"
+eq "Codex status" "$(printf '%s' "$out" | jq -r '.status')" "complete"
+[ -f "$r/file-01.txt" ] || fail "Codex result did not land"
+echo "ok Codex structured result lands through the runner"
 
 # ---- a parallel frontier, a dependent, a delivery ticket, one finish --------------------
 r="$t/a"

@@ -7,12 +7,22 @@
 #      skills whose lock entry has source leek/agent-skills, then the
 #      ~/.claude/skills links that update re-creates are removed again
 #
-# Usage: scripts/sync-installs [-n]
+# Usage: scripts/sync-installs [-n] | --codex [-n]
 #   -n  list what would be updated, change nothing
 # Output: one JSON line {"claude":[{"dir","before","after"}],"agents":"updated"|"skipped"|"listed"}
 # Running sessions keep their loaded copy until they restart.
 
 set -e
+
+if [ "${1:-}" = --codex ]; then
+  shift
+  case "$#:${1:-}" in
+    0:) mode=install ;;
+    1:-n) mode=check ;;
+    *) echo "Usage: scripts/sync-installs --codex [-n]" >&2; exit 1 ;;
+  esac
+  exec python3 -B "$(dirname "$0")/codex_install.py" "$mode"
+fi
 
 dry=0
 case "${1:-}" in
