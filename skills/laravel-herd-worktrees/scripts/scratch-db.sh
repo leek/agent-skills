@@ -275,7 +275,8 @@ registry_add() {  # registry_add <connection field> <db> <worktree|->: 0 added, 
 
 registry_remove() {  # registry_remove <connection|""> <db>: delete its registry lines (all connections when "")
   local c=${1%%@*} d=$2 rc=0
-  [ -f "$registry" ] || return 0
+  # Look for the file only under the lock: an `mv` that is not atomic leaves it missing for a
+  # moment while another writer replaces it, and "no file" would then skip this removal.
   registry_lock || return 1
   if [ -f "$registry" ]; then
     registry_tmp=$(mktemp "$registry.XXXXXX") || rc=1
@@ -489,7 +490,6 @@ case "${1:-}" in
   unregister)
     db=${2:-}
     [ -n "$db" ] || { echo "unregister: database name required" >&2; exit 2; }
-    [ -f "$registry" ] || exit 0
     registry_remove "" "$db" || { echo "unregister: could not write $registry" >&2; exit 1; }
     echo ">> unregistered $db" >&2
     ;;

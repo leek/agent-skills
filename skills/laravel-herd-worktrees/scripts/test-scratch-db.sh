@@ -322,6 +322,26 @@ for pid in $pids; do wait "$pid" || fail "a concurrent unregister or drop failed
 [ "$(cut -f3 "$registry")" = app_stays ] || fail "concurrent unregister and drop lost an update: $(cut -f3 "$registry" | tr '\n' ' ')"
 ok "20 concurrent registers, then 20 concurrent unregister and drop calls, lose no update"
 
+# A writer whose `mv` is not atomic leaves the registry missing for a moment. A second writer
+# that arrives in that gap waits for the lock; it does not take "no file" for "nothing to do".
+mkdir "$t/slowmv"
+cat > "$t/slowmv/mv" <<'MV'
+#!/bin/bash
+for last in "$@"; do :; done
+rm -f "$last"; touch "$GAP"; sleep 0.5
+exec /bin/mv "$@"
+MV
+chmod +x "$t/slowmv/mv"
+bash "$script" register pgsql app_gap1 - 2>/dev/null
+bash "$script" register pgsql app_gap2 - 2>/dev/null
+GAP="$t/gap" PATH="$t/slowmv:$PATH" bash "$script" unregister app_gap1 2>/dev/null & pid=$!
+i=0; while [ ! -e "$t/gap" ] && [ "$i" -lt 100 ]; do sleep 0.05; i=$((i + 1)); done
+[ -e "$t/gap" ] || fail "the slow mv never ran, so the gap was not tested"
+bash "$script" unregister app_gap2 2>/dev/null || fail "unregister failed while another writer replaced the registry"
+wait "$pid" || fail "the slow unregister failed"
+[ "$(cut -f3 "$registry")" = app_stays ] || fail "unregister during a registry replace was lost: $(cut -f3 "$registry" | tr '\n' ' ')"
+ok "an unregister that arrives while the registry is being replaced is not lost"
+
 # A lock nobody releases: the write gives up with the path, and changes nothing.
 mkdir "$registry.lock"
 before=$(cat "$registry")
