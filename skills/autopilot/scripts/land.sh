@@ -67,6 +67,12 @@ lock_owner() {
   [ -f "$lock/owner" ] && sed -n '1p' "$lock/owner" || true
 }
 
+# The owner file, created under noclobber, is what decides who holds the lock: uutils mkdir
+# (Ubuntu 26.04) can report success for a directory another process just made.
+take_lock() {
+  mkdir "$lock" 2>/dev/null && (set -C; printf '%s\n' "$branch" >"$lock/owner") 2>/dev/null
+}
+
 release_lock() {
   rm -f -- "$lock/owner"
   rmdir "$lock" 2>/dev/null || true
@@ -90,7 +96,7 @@ case "$action" in
     if [ "$(lock_owner)" != "$branch" ]; then
       [ -z "$(tracked_changes)" ] || { echo "land.sh: commit the ticket's changes before landing" >&2; exit 2; }
       waited=0
-      while ! mkdir "$lock" 2>/dev/null; do
+      while ! take_lock; do
         if [ "$waited" -ge "$wait_seconds" ]; then
           jq -cn --arg owner "$(lock_owner)" '{locked: false, owner: $owner}'
           exit 3
@@ -98,7 +104,6 @@ case "$action" in
         sleep 3
         waited=$((waited + 3))
       done
-      printf '%s\n' "$branch" >"$lock/owner"
     fi
     # A merge still in progress is the worker's resolution: keep it and the lock.
     if git rev-parse -q --verify MERGE_HEAD >/dev/null; then

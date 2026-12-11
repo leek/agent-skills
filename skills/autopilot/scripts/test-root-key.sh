@@ -153,6 +153,17 @@ refused "lock, subdirectory" "$r/sub" --provider claude --root .scratch/foo
 refused "lock, symlinked directory" "$r" --provider claude --root "$t/abs-dir-link"
 refused "lock, symlink to the file" "$r" --provider claude --root spec-link.md
 refused "lock, file from a subdirectory" "$r/sub" --provider claude --root ../.scratch/foo/spec.md
+# uutils mkdir (Ubuntu 26.04) can report success for a directory another process just made.
+mkdir "$t/lying"
+cat >"$t/lying/mkdir" <<'SHIM'
+#!/bin/bash
+/bin/mkdir "$@" && exit 0
+case "$1" in -*) exit 1 ;; esac
+[ -d "$1" ]
+SHIM
+chmod +x "$t/lying/mkdir"
+PATH="$t/lying:$PATH" refused "lock, mkdir reports a false success" "$r" --provider claude --root .scratch/foo
+eq "lock owner after a false mkdir success" "$(cat "$lock_dir/pid")" "$$"
 rm -f "$lock_dir/pid"
 rmdir "$lock_dir"
 

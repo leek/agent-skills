@@ -67,6 +67,20 @@ commit_file 02 shared.txt two
 land 02 begin --integration "$r"
 eq "busy exit" "$rc" 3
 eq "busy" "$(printf '%s' "$out" | jq -c '.')" '{"locked":false,"owner":"foo--01"}'
+
+# uutils mkdir (Ubuntu 26.04) can report success for a directory another process just made.
+mkdir "$t/lying"
+cat >"$t/lying/mkdir" <<'SHIM'
+#!/bin/bash
+/bin/mkdir "$@" && exit 0
+case "$1" in -*) exit 1 ;; esac
+[ -d "$1" ]
+SHIM
+chmod +x "$t/lying/mkdir"
+PATH="$t/lying:$PATH" land 02 begin --integration "$r"
+eq "busy exit when mkdir reports a false success" "$rc" 3
+eq "lock owner after a false mkdir success" "$(cat "$notes/land.lock/owner")" "foo--01"
+echo "ok a false success from mkdir does not take the landing lock"
 echo "ok one worker lands at a time"
 
 land 01 finish --integration "$r" --ticket 01 --stack

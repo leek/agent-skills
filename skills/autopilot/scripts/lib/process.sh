@@ -50,28 +50,35 @@ lock_dir_is_held() {
   [[ "$age" -lt "$LOCK_PENDING_SECONDS" ]]
 }
 
+# The pid file, created under noclobber, is what decides who holds the lock: uutils mkdir
+# (Ubuntu 26.04) can report success for a directory another process just made.
+claim_lock_dir() {
+  mkdir "$LOCK_DIR" 2>/dev/null &&
+    (set -C; printf '%s\n%s\n' "$$" "$RUNNER_PROCESS_STARTED" >"$LOCK_DIR/pid") 2>/dev/null
+}
+
 acquire_runner_lock() {
-  local stale_dir="$LOCK_DIR.stale.$$" recovery_dir="$LOCK_DIR.recover" attempt=0
+  local stale_dir="$LOCK_DIR.stale.$$" recovery_file="$LOCK_DIR.recovering" attempt=0
   RUNNER_PROCESS_STARTED="$(process_started_at "$$")"
-  while ! mkdir "$LOCK_DIR" 2>/dev/null; do
+  while ! claim_lock_dir; do
     attempt=$((attempt + 1))
     [[ "$attempt" -le 100 ]] || runner_failure "could not acquire runner lock: $LOCK_DIR"
     if lock_dir_is_held "$LOCK_DIR"; then
       runner_failure "another Autopilot process is active for this root (pid ${LOCK_OWNER_PID:-not yet recorded})"
     fi
-    # Stale. Only the process that creates the recovery directory may remove
-    # the lock, and it checks again once it holds that directory: a recoverer
+    # Stale. Only the process that creates the recovery file may remove
+    # the lock, and it checks again once it holds that file: a recoverer
     # acting on an earlier check cannot remove a lock someone has since taken.
-    if ! mkdir "$recovery_dir" 2>/dev/null; then
-      if [[ $(( $(now_epoch) - $(file_mtime "$recovery_dir") )) -ge "$LOCK_PENDING_SECONDS" ]]; then
-        rmdir "$recovery_dir" 2>/dev/null || true
+    if ! (set -C; : >"$recovery_file") 2>/dev/null; then
+      if [[ $(( $(now_epoch) - $(file_mtime "$recovery_file") )) -ge "$LOCK_PENDING_SECONDS" ]]; then
+        rm -f -- "$recovery_file"
       else
         sleep 0.1
       fi
       continue
     fi
     if lock_dir_is_held "$LOCK_DIR"; then
-      rmdir "$recovery_dir" 2>/dev/null || true
+      rm -f -- "$recovery_file"
       runner_failure "another Autopilot process is active for this root (pid ${LOCK_OWNER_PID:-not yet recorded})"
     fi
     if [[ -d "$LOCK_DIR" ]]; then
@@ -79,16 +86,15 @@ acquire_runner_lock() {
       rm -f -- "$stale_dir/pid"
       rmdir "$stale_dir" 2>/dev/null || true
       if [[ -e "$stale_dir" ]] || ! mv -- "$LOCK_DIR" "$stale_dir" 2>/dev/null; then
-        rmdir "$recovery_dir" 2>/dev/null || true
+        rm -f -- "$recovery_file"
         runner_failure "could not recover stale runner lock: $LOCK_DIR"
       fi
       rm -f -- "$stale_dir/pid"
       rmdir "$stale_dir" 2>/dev/null || true
     fi
-    rmdir "$recovery_dir" 2>/dev/null || true
+    rm -f -- "$recovery_file"
   done
   LOCK_OWNED="true"
-  printf '%s\n%s\n' "$$" "$RUNNER_PROCESS_STARTED" >"$LOCK_DIR/pid" || runner_failure "could not record runner lock ownership"
 }
 
 runner_failure() {

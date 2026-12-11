@@ -352,8 +352,24 @@ set -e
 grep -q "$registry.lock" "$t/err" || fail "a held lock: stderr does not name the lock"
 [ "$(cat "$registry")" = "$before" ] || fail "a held lock: the registry changed"
 [ -d "$registry.lock" ] || fail "a run removed a lock it did not take"
-rmdir "$registry.lock"
 ok "a held lock stops the write with the lock's path, and the lock stays"
+
+# uutils mkdir (Ubuntu 26.04) can report success for a directory another process just made.
+mkdir "$t/lying"
+cat >"$t/lying/mkdir" <<'SHIM'
+#!/bin/bash
+/bin/mkdir "$@" && exit 0
+case "$1" in -*) exit 1 ;; esac
+[ -d "$1" ]
+SHIM
+chmod +x "$t/lying/mkdir"
+set +e
+PATH="$t/lying:$PATH" SCRATCH_DB_LOCK_TRIES=2 bash "$script" unregister app_stays 2>/dev/null; rc=$?
+set -e
+[ "$rc" = 1 ] || fail "unregister took a held lock when mkdir reported a false success, exit $rc"
+[ "$(cat "$registry")" = "$before" ] || fail "a false mkdir success: the registry changed"
+rmdir "$registry.lock"
+ok "a false success from mkdir does not take a held lock"
 
 [ "$(find "$repo/.git" -maxdepth 1 -name 'scratch-databases*' | wc -l | tr -d ' ')" = 1 ] \
   || fail "a temp file or lock was left beside the registry: $(find "$repo/.git" -maxdepth 1 -name 'scratch-databases*')"

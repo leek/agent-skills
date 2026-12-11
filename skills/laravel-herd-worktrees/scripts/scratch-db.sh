@@ -231,15 +231,17 @@ split_field() {  # split_field <connection>[@<host>:<port>]
 registry_tmp=""
 registry_locked=0
 
-# mkdir is atomic on every filesystem, and flock is not on macOS. A lock left by a killed
+# The lock is a file bash creates under noclobber, so exactly one process can make it. Not
+# mkdir: uutils mkdir (Ubuntu 26.04) can report success for a directory another process just
+# made. Not flock: macOS has none. A lock left by a killed
 # run is never broken here: the wait ends after about 10 seconds (SCRATCH_DB_LOCK_TRIES
 # tenths of a second, default 100) with the path to remove.
 registry_lock() {
   local i=0
-  while ! mkdir "$registry.lock" 2>/dev/null; do
+  while ! (set -C; : > "$registry.lock") 2>/dev/null; do
     i=$((i + 1))
     if [ "$i" -gt "${SCRATCH_DB_LOCK_TRIES:-100}" ]; then
-      echo ">> $registry.lock is held: another run is writing the registry. If none is, remove that directory." >&2
+      echo ">> $registry.lock is held: another run is writing the registry. If none is, remove that lock." >&2
       return 1
     fi
     sleep 0.1
@@ -249,7 +251,7 @@ registry_lock() {
 
 registry_unlock() {
   [ "$registry_locked" = 1 ] || return 0
-  rmdir "$registry.lock" 2>/dev/null || true
+  rm -f "$registry.lock"
   registry_locked=0
 }
 
