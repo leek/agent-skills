@@ -8,20 +8,7 @@ Personal collection of agent skills. Skills are packaged instructions, scripts, 
 
 This repo also doubles as a [Claude Code plugin marketplace](https://docs.claude.com/en/docs/claude-code/plugins) via `.claude-plugin/marketplace.json` for Claude Code installs; the skill folders themselves are harness-agnostic.
 
-## Layout
-
-```
-.claude-plugin/marketplace.json   # Claude Code marketplace manifest (the plugin manifest is plugin.json beside it)
-skills/<skill-name>/SKILL.md      # one folder per skill
-agents/<agent-name>.md            # Claude Code subagents the skills dispatch (see docs/authoring.md)
-hooks/hooks.json                  # Claude Code plugin hooks, some keyed to agent types, some run for every session, plus the mod module (see docs/authoring.md)
-hooks/mods/register.tsx           # the plugin's one Claude Code mod module, pure helpers and tests beside it (see docs/authoring.md)
-types/index.d.ts                  # the mod's $.state contract
-hooks/*.py                        # PreToolUse guard entrypoint, shared shell parser, the per-agent browser, review, and memory-write policies, the merged-PR push guard, and tests
-hooks/bare-worktree-notice.sh     # SessionStart notice for a bare Laravel worktree (see Worktrees)
-hooks/terminal-bell.sh            # Ghostty-only bell when Claude asks a question or waits on the user
-template/SKILL.md.example         # starting point; renamed so installers do not treat it as a real skill
-```
+`template/SKILL.md.example` is the starting point for a new skill; it is renamed so installers do not treat it as a real skill.
 
 ## Authoring
 
