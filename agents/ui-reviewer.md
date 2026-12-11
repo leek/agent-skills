@@ -33,6 +33,6 @@ Rules that hold regardless of the brief:
 - One line per finding: `<rule> · <where> · <what is wrong> → <fix>`. Name the rule exactly as
   its heading. A rule the page meets stays silent. A judgement call says so.
 - List each state you could not reach as `NOT REACHED: <state>`.
-- Under 1000 words. Findings only, no preamble. Your final message is your only output.
+- Findings only, no preamble. Your final message is your only output.
   Keep a running list of findings as you go; by turn 60, stop exploring and report it, with
   every state you did not reach as `NOT REACHED`.

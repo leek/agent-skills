@@ -11,13 +11,13 @@ This repo also doubles as a [Claude Code plugin marketplace](https://docs.claude
 ## Layout
 
 ```
-.claude-plugin/marketplace.json   # Claude Code plugin manifest
+.claude-plugin/marketplace.json   # Claude Code marketplace manifest (the plugin manifest is plugin.json beside it)
 skills/<skill-name>/SKILL.md      # one folder per skill
 agents/<agent-name>.md            # Claude Code subagents the skills dispatch (see docs/authoring.md)
-hooks/hooks.json                  # Claude Code plugin hooks, each keyed to its agent types, plus the mod module (see docs/authoring.md)
+hooks/hooks.json                  # Claude Code plugin hooks, some keyed to agent types, some run for every session, plus the mod module (see docs/authoring.md)
 hooks/mods/register.tsx           # the plugin's one Claude Code mod module, pure helpers and tests beside it (see docs/authoring.md)
 types/index.d.ts                  # the mod's $.state contract
-hooks/*.py                        # PreToolUse guard entrypoint, shared shell parser, policies, the merged-PR push guard, and tests
+hooks/*.py                        # PreToolUse guard entrypoint, shared shell parser, the per-agent browser, review, and memory-write policies, the merged-PR push guard, and tests
 hooks/bare-worktree-notice.sh     # SessionStart notice for a bare Laravel worktree (see Worktrees)
 hooks/terminal-bell.sh            # Ghostty-only bell when Claude asks a question or waits on the user
 template/SKILL.md.example         # starting point; renamed so installers do not treat it as a real skill
@@ -29,7 +29,7 @@ Before you add or change a skill, a subagent in `agents/`, or the mod in `hooks/
 
 ## Worktrees
 
-Ten skills create a worktree: `triage-github-pr` and `fix-ci-failures` (dirty-tree recipes), `fix-github-issues` (every run), `to-spec` and `to-tickets` (briefly, a docs-only temporary worktree via `publish-spec.sh` to commit under `.scratch/` on its own branch), `implement` (PR delivery), `implement-spec` (one per implementer, plus one for its verifier), `autopilot` (one per build worker, plus one its verify workers share, made by its runner and bootstrapped by the worker), `sweep` (one per cycle), and `prune-tests` (one per area). Each one bootstraps, registers databases, removes, and asks about leftovers only through [`laravel-herd-worktrees`](skills/laravel-herd-worktrees/SKILL.md) (**Bootstrap a bare worktree**, **Remove a served worktree**, **Scratch database registry**), never with git's `--force` and never on anything its run did not create. A new worktree-creating skill points there rather than restating the recipe. Anything left over is `repository-cleanup`'s, which removes only what the user selects. `hooks/bare-worktree-notice.sh` only points a bare Laravel worktree session at the bootstrap: no plugin hook can run it (`WorktreeCreate` is not plugin-registrable, and `SubagentStart` carries no working directory).
+Ten skills create a worktree: `triage-github-pr` and `fix-ci-failures` (dirty-tree recipes), `fix-github-issues` (every run), `to-spec` and `to-tickets` (briefly, a docs-only temporary worktree via `publish-spec.sh` to commit under `.scratch/` on its own branch), `implement` (PR delivery), `implement-spec` (one per implementer, plus one for its verifier), `autopilot` (one per build worker, plus one its verify workers share, made by its runner and bootstrapped by the worker), `sweep` (one per cycle), and `prune-tests` (one per area). Each one bootstraps, registers databases, removes, and asks about leftovers only through [`laravel-herd-worktrees`](skills/laravel-herd-worktrees/SKILL.md) (**Bootstrap a bare worktree**, **Remove a served worktree**, **Scratch database registry**), never with git's `--force` and never on anything its run did not create. A new worktree-creating skill points there rather than restating the recipe. `panel` is separate: its read-only reviewers each get a worktree however the harness makes one, with nothing to bootstrap, and the run removes the clean ones it made, also never with `--force`. Anything left over is `repository-cleanup`'s, which removes only what the user selects. `hooks/bare-worktree-notice.sh` only points a bare Laravel worktree session at the bootstrap: no plugin hook can run it (`WorktreeCreate` is not plugin-registrable, and `SubagentStart` carries no working directory).
 
 ## Best Practices
 
