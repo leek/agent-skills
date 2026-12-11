@@ -335,3 +335,34 @@ Nothing required. Optional: the `autopilot` finish worker runs `retro` on failed
 ### Applied, 2026-11-17
 
 The optional item landed, report-only. The runner records each build session that `failed` or was `blocked` (`<run dir>/retro-sessions.tsv`, kept across a resumed run) and passes up to 5 of them to the finish worker as `retro_sessions`. After delivery the finish worker follows `retro`'s file on those event streams, writes proposals to `<notes>/retro.md`, and applies none; the launching session shows them for the user to pick. Worker sessions are not saved as logs (`--no-session-persistence`, `codex exec --ephemeral`), so `retro`'s `extract-signal.sh` learned the headless formats: Claude `stream-json` already parsed, `codex exec --json` items did not and now do. Grok streams fall back to reading event types with `jq`.
+
+---
+
+## Delta check, 2026-12-11
+
+- Upstream `main` now at `5bcbabacf49c8158152a05ce361e0b5b846dd888` (2026-12-11). 42 non-merge commits since `5863806`. No promoted skill added or removed; one new in-progress skill (`perfect-docs`).
+- Local `main` at `7094d01`.
+
+### Worth pulling
+
+1. **`wizard/template.sh` crash** ([`e4d08bb`](https://github.com/mattpocock/skills/commit/e4d08bb)). `tput dim` fails on a terminal without that capability, and `set -e` then ends the wizard before its first step. Reproduced locally with `TERM=ansi` and `TERM=cygwin`.
+2. **`teach` orphan** ([`3e16bfa`](https://github.com/mattpocock/skills/commit/3e16bfa)). `GLOSSARY-FORMAT.md` is linked from nowhere, and `LEARNING-RECORD-FORMAT.md` refers to a glossary the skill never creates.
+3. **`tdd` mock drift** ([`5bcbaba`](https://github.com/mattpocock/skills/commit/5bcbaba)). A mock's behavior needs an independent source of truth too.
+4. **`handoff` date and staleness warning** ([`4536c43`](https://github.com/mattpocock/skills/commit/4536c43)).
+5. **Glossary definitions bold other terms** ([`2b7ab8c`](https://github.com/mattpocock/skills/commit/2b7ab8c)).
+6. **`improve-codebase-architecture` loads `domain-modeling` before grilling** ([`1429e4d`](https://github.com/mattpocock/skills/commit/1429e4d)).
+7. **`prototype` branch summaries cut** so the agent reads the branch file ([`328fd0e`](https://github.com/mattpocock/skills/commit/328fd0e)).
+8. **`wayfinder` lets `prototype` define prototype tickets** ([`e007eb3`](https://github.com/mattpocock/skills/commit/e007eb3)). Local `ticket-types.md` suggested an Artisan command or Tinker script for a logic prototype, while `prototype/LOGIC.md` calls for one HTML file.
+
+### Not pulled
+
+- **Delete an ADR when its decision changes** ([`8755a4c`](https://github.com/mattpocock/skills/commit/8755a4c)). Local keeps the `superseded by ADR-NNNN` status: links to the old ADR keep working, and numbering by "highest existing plus one" could reuse a deleted number.
+- **Already covered**: uncommitted and untracked files in `code-review` (`review-scope.sh --wip`), commit before review and spec loaded with the ticket (`implement`), no fact lookup left running at the end of a grill (`grilling`), and frontmatter YAML validity (`scripts/verify-skills-collection.sh`).
+- **Tracker backends**: GitHub and GitLab changes in `setup`, `wayfinder`, and `to-tickets`. Local is Markdown-only.
+- **`implement-spec`**: the draft-PR body rewrite and the review reports posted as a PR comment. Local opens its PR after review, with the remaining findings named in it.
+- **`setup` bounded contexts** ([`3de4df8`](https://github.com/mattpocock/skills/commit/3de4df8)). Local already keys multi-context on real module boundaries.
+- **In progress**: `perfect-docs` (a target state for library docs sites), the `chief-of-staff` rewrite, and the `setup-ts-deep-modules` fixes. No local counterpart.
+
+### Applied, 2026-12-11
+
+Items 1–8 landed. Item 3 went into `tdd/references/testing-best-practices.md`, beside the other circular-evidence rules, and item 1 also covers the local `RED`.

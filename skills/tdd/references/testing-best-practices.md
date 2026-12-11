@@ -52,6 +52,10 @@ boundary values and consequential unhappy paths, not only the happy path.
   test.
 - Do not configure a mock to return a value and then merely assert that value
   or the call used to obtain it.
+- Do not let a mock drift: one that returns, raises, or writes something the real
+  dependency never would passes against behavior that does not exist. Take its
+  behavior from an independent source: a recorded response, the dependency's
+  docs or types, or a contract test.
 - Do not hide the assertion behind production conditionals or catch an error
   without failing the test.
 - Prefer exact, behavior-specific assertions over weak signals such as “not
