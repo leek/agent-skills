@@ -36,8 +36,10 @@ No tool here is known to reach a separate top-level session (the message tools a
 
 ## Structured question
 
-`request_user_input`, only when it is in your tool list for this turn (Plan mode): 1–3 questions, each with a `header` (12 characters at most), an `id`, and 2–3 single-select options of `label` and `description`. No `preview` and no multi-select: put a short snippet in the option description, or show side-by-side artifacts in chat first.
+**Keep the turn open until the user answers.** A final reply closes the interactive question. Give any context and recommendation before asking. While a decision is pending, do not send a final reply, repeat the choices in chat, or advance to the next decision.
 
-Prefer `request_user_input` whenever it is in your tool list: it blocks until the user answers, so the question stays open. Use `request_user_input_async` only when the blocking tool is absent. It returns as soon as the question is displayed, before the user answers: an `accepted` result means delivery, not an answer, and ending the turn can dismiss its controls. No tool is known to wait for the answer (`wait` resumes an `exec` cell), so after an async question, do only work that does not depend on the answer, then end the turn with the chat fallback: the complete question and its numbered choices in the final reply, so it stays answerable after the controls disappear. Never end on a status summary while a question is pending.
+1. Prefer blocking `request_user_input` when usable in the current mode. It accepts 1–3 questions with a `header` (up to 12 characters), an `id`, and 2–3 single-select options with `label` and `description`.
+2. Otherwise, when both `request_user_input_async` and `clock.sleep` are available, ask once with `title` and optional string `options`. An `accepted` response only confirms delivery. Immediately call `clock.sleep` with `duration_ms: 3600000`. User input wakes it early. On timeout, wait again silently. If the user asks for clarification, answer briefly and resume waiting. Only an answer, explicit deferral, cancellation, or change of task ends the wait. In a grill, ask one question and use the answer to choose the next.
+3. If neither route can keep a question open, use the shared numbered chat fallback from the start. Also use it if delivery fails or the controls are dismissed without an answer. Never infer consent from a timeout or a preselected option.
 
-Keep the decision open until the user answers; elapsed time, dismissal, or a new unrelated message is not a choice.
+Show comparisons before asking. Neither tool supports previews or multi-select. `functions.wait` resumes a running code cell. Shell sleeps cannot wake on a user reply.
