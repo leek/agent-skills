@@ -76,7 +76,8 @@ if want claude; then
       jq -c --arg path "$f" --arg id "$id" --argjson kids "${kids:-[]}" -n '
         # The first prompt is the first thing the human sent: plain text, the text beside an
         # attached image (array content), or a slash command with its arguments. Skill
-        # bodies, image placeholders and session commands (/clear and the like) are not it.
+        # bodies, `[Image: source: …]` placeholders, interrupt notices and session commands
+        # (/clear and the like) are not it; `[Image #1] fix this` is.
         def utext: .message.content as $c
           | if ($c|type)=="string" then $c
             elif ($c|type)=="array" then ($c | map(select(type=="object" and .type=="text") | .text) | join(" "))
@@ -86,7 +87,7 @@ if want claude; then
               ($t|capture("<command-name>(?<n>[^<]*)</command-name>").n) as $n
               | if ($n|test("^/(clear|compact|resume|model|config|fast|exit)$")) then empty
                 else $n + " " + (($t|capture("<command-args>(?<a>[\\s\\S]*?)</command-args>")? // {a:""}).a) end
-            elif ($t=="" or ($t|startswith("<")) or ($t|startswith("Base directory for this skill")) or ($t|startswith("[Image"))) then empty
+            elif ($t=="" or ($t|startswith("<")) or ($t|startswith("Base directory for this skill")) or ($t|test("^\\[(Image: |Request interrupted)"))) then empty
             else $t end;
         [inputs | select(.type=="user" or .type=="assistant")] as $ev
         | ([$ev[] | select(.type=="user") | prompt] | first // "") as $p

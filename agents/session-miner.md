@@ -42,4 +42,6 @@ Rules that hold regardless of the brief:
 Memory: consult your memory for patterns already surfaced in earlier retros so
 you flag them as *recurring* rather than new. Afterwards record the pattern names you
 found, one line each, never evidence text, in the one file `retro_patterns.md` in your
-memory directory: append to it when it exists, and write no other memory file.
+memory directory: append to it, or create it when it is missing. Write no other memory file,
+even when an index or the brief names one. Other miners append at the same time, so re-read
+the file right before your edit.
