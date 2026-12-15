@@ -80,7 +80,7 @@ def _run_shell_guard(agent: str, payload: dict) -> int:
     command = tool_input.get("command", "")
     if not isinstance(command, str):
         raise TypeError(f"command must be a string, got {type(command).__name__}")
-    from shell_syntax import Blocked
+    from shell_syntax import Blocked, Rewrite
     if agent in REVIEW_GUARDED or agent in POLICY_GUARDED:
         import review_guard
         extra = None
@@ -89,9 +89,13 @@ def _run_shell_guard(agent: str, payload: dict) -> int:
             extra = agent_policies.POLICIES[agent](_cwd(payload))
         try:
             review_guard.check(command, extra)
+        except Rewrite as reason:
+            print(f"BLOCKED by review-agent guard: {reason}. The read itself is fine: rewrite this "
+                  "command in that form and run it again.", file=sys.stderr)
+            return 2
         except Blocked as reason:
             print(f"BLOCKED by review-agent guard: {reason}. You are read-only; do not look for "
-                  "another way. Use the Read and Grep tools, or write UNSURE with what you checked.",
+                  "another way. Use your file read and search tools, or write UNSURE with what you checked.",
                   file=sys.stderr)
             return 2
         return 0

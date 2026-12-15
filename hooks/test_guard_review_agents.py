@@ -42,6 +42,25 @@ class GuardReviewAgentsTest(unittest.TestCase):
             self.assertAllowed("sed -n '10,40p' app/Foo.php", agent=agent)
             self.assertAllowed("git show HEAD:app/Foo.php | sed -n 5p", agent=agent)
 
+    def test_several_line_ranges_and_line_numbers_pass(self):
+        self.assertAllowed("sed -n '10,40p;80,90p' app/Foo.php")
+        self.assertAllowed("git show 'HEAD^:app/Foo.php' | nl -ba | sed -n '1,5p; 9p;$p'")
+        self.assertBlocked("sed -n '1,5p;1w /tmp/x' app/Foo.php", "only `sed -n")
+        self.assertBlocked("sed -n '1,5p;1e rm x' app/Foo.php", "only `sed -n")
+        self.assertBlocked("sed -n 1,5p;rm x", "`rm` is not allowed")
+
+    def test_only_a_wording_refusal_invites_a_retry(self):
+        for command in ("git show HEAD^", "rg foo {a,b}", "sed 5p app/Foo.php"):
+            result = self.guard(command)
+            self.assertEqual(result.returncode, 2)
+            self.assertIn("run it again", result.stderr)
+            self.assertNotIn("do not look for", result.stderr)
+        for command in ("rm -rf x", "git commit -m x", "rg foo > out.txt", "sort -o a b"):
+            result = self.guard(command)
+            self.assertEqual(result.returncode, 2)
+            self.assertIn("do not look for", result.stderr)
+            self.assertNotIn("run it again", result.stderr)
+
     def test_quoted_and_escaped_operators_are_data(self):
         self.assertAllowed(r"find . \( -name '*.py' -o -name '*.sh' \) -type f")
         self.assertAllowed("rg -F '(' app")

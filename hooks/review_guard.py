@@ -5,16 +5,16 @@ standards-reviewer).
 Each reads untrusted text: review comments, bot findings, the PR diff, or the codebase.
 Their bodies say read-only; hooks/pre_tool_guard.py enforces this policy on their
 shell calls. Every segment of the command (split on &&, ||, ;, |) must be a read-only
-git, gh, rg, find, `sed -n '<range>p'`, or text command under both bash and zsh rules.
+git, gh, rg, find, `sed -n '<range>p[;<range>p…]'`, or text command under both bash and zsh rules.
 """
 
 import re
 from typing import Callable
 
-from shell_syntax import Blocked, check_filter, long_option_in, parse_command
+from shell_syntax import Blocked, Rewrite, check_filter, long_option_in, parse_command
 
 FILTERS = {"cat", "head", "tail", "wc", "sort", "uniq", "cut", "tr", "echo", "ls",
-           "grep", "egrep", "cd", "pwd", "basename", "dirname", "true"}
+           "grep", "egrep", "nl", "cd", "pwd", "basename", "dirname", "true"}
 GIT_READ = {"log", "show", "diff", "ls-files", "ls-tree", "blame", "grep", "rev-parse",
             "rev-list", "merge-base", "cat-file", "status", "range-diff", "shortlog",
             "describe", "name-rev", "for-each-ref", "fetch"}
@@ -209,18 +209,20 @@ def check_find(args: list[str]) -> None:
         raise Blocked("`find` with -exec, -delete, or -fprint is not read-only")
 
 
-SED_PRINT = re.compile(r"(\d+|\$)(,(\d+|\$))?p")
+SED_RANGE = r"(?:\d+|\$)(?:,(?:\d+|\$))?p"
+SED_PRINT = re.compile(rf"{SED_RANGE}(?:; *{SED_RANGE})*;?")
+SED_FORM = "only `sed -n '<start>,<end>p' <file>` is allowed (several ranges: '1,9p;20,30p')"
 
 
 def check_sed(args: list[str]) -> None:
-    """Allow only `sed -n '<line>[,<line>]p' [file …]`, the read-a-range form."""
+    """Allow only `sed -n '<line>[,<line>]p[;…]' [file …]`, the read-some-ranges form."""
     if len(args) < 2 or args[0] != "-n" or not SED_PRINT.fullmatch(args[1]):
-        raise Blocked("only `sed -n '<start>,<end>p' <file>` is allowed; use the Read tool")
+        raise Rewrite(SED_FORM)
     files = args[2:]
     if files[:1] == ["--"]:
         files = files[1:]
     elif any(f.startswith("-") for f in files):
-        raise Blocked("only `sed -n '<start>,<end>p' <file>` is allowed; use the Read tool")
+        raise Rewrite(SED_FORM)
 
 
 # `env` builtin and `$ENV` object read process environment variables (tokens, keys).

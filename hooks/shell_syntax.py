@@ -22,6 +22,11 @@ class Blocked(Exception):
     pass
 
 
+class Rewrite(Blocked):
+    """Refused for how the command is written, not for what it does: the caller may rewrite
+    the same read in the allowed form and run it again. The rewrite is checked like any other."""
+
+
 class Op(str):
     """An unquoted shell operator run (`&&`, `|`, `>`, `(` …), as opposed to a word."""
 
@@ -52,10 +57,10 @@ def check_expansion(word: "Word") -> None:
     """
     live = word.unquoted
     if "{" in live and ("," in live or ".." in live):
-        raise Blocked("brace expansion is not allowed; write the arguments out, or quote the word")
+        raise Rewrite("brace expansion is not allowed; write the arguments out, or quote the word")
     # The dash test reads the whole word: `'-'delete~x` and `\-delete~x` start with `-` once dequoted.
     if any(c in live for c in "*?[^#") or ("~" in live and str(word).startswith("-")):
-        raise Blocked("an unquoted glob character (* ? [ ^ # ~) is not allowed; quote the word, "
+        raise Rewrite("an unquoted glob character (* ? [ ^ # ~) is not allowed; quote the word, "
                       "as in 'HEAD^' or -g '*.php'")
 
 
