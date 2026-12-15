@@ -161,4 +161,17 @@ run "$wt" --no-serve --expect-head "$second"
 [ "$rc" = 1 ] && [ "$(jq -r .head_ok <<<"$out")" = false ] || fail "HEAD mismatch fails the proof"
 ok "--expect-head mismatch fails the proof"
 
+# --- a tracked .env.testing keeps its database edit out of git ----------------------------------
+git -C "$main" checkout -q -b tracked-env
+git -C "$main" add -f .env.testing
+git -C "$main" commit -q -m 'track .env.testing'
+wt=$(new_wt g)
+run "$wt" --no-serve --database pr_tracked
+[ "$rc" = 0 ] || fail "tracked .env.testing run exits 0 (rc=$rc)"
+grep -qx 'DB_DATABASE=pr_tracked' "$wt/.env.testing" || fail "DB_DATABASE set in a tracked .env.testing"
+[ -z "$(git -C "$wt" status --porcelain)" ] || fail "tracked .env.testing edit is hidden from git status"
+git -C "$main" ls-files -v .env.testing | grep -q '^H' || fail "main checkout's .env.testing is not flagged"
+git -C "$main" worktree remove "$wt" 2> "$t/err" || fail "the worktree still removes without --force"
+ok "a tracked .env.testing edit stays out of git status, in that worktree only"
+
 echo "all bootstrap-worktree tests passed"

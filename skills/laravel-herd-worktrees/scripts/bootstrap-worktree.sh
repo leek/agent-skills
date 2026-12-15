@@ -14,7 +14,8 @@
 #      `php artisan storage:link` when the main checkout has public/storage.
 #   3. Test environment: .env.testing copied from the main checkout when missing.
 #      --database <name> sets DB_DATABASE in .env and .env.testing (register it with
-#      scratch-db.sh first). When .env puts cache, queue or sessions on Redis and
+#      scratch-db.sh first). A tracked one is marked skip-worktree here, so the edit
+#      never shows in git status or lands in a commit. When .env puts cache, queue or sessions on Redis and
 #      REDIS_PREFIX matches the main checkout's, CACHE_PREFIX and REDIS_PREFIX get a
 #      value unique to this worktree.
 #   4. Proof: HEAD equals --expect-head (when given) and vendor/ is a real directory.
@@ -173,6 +174,10 @@ env_val() { [ -f "$1" ] && sed -n "s/^$2=//p" "$1" | tail -1 | tr -d '"'"'"; }
 
 if [ -n "$database" ]; then
   set_env "$wt/.env" DB_DATABASE "$database"
+  # Each worktree has its own index, so the flag leaves the main checkout alone.
+  for f in .env .env.testing; do
+    if git -C "$wt" ls-files --error-unmatch "$f" >/dev/null 2>&1; then git -C "$wt" update-index --skip-worktree "$f"; fi
+  done
   set_env "$wt/.env.testing" DB_DATABASE "$database"
 fi
 
