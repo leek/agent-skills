@@ -1,6 +1,6 @@
 ---
 name: fix-github-issues
-description: Verify, triage, fix, and close review-bot GitHub issues one finding at a time.
+description: Verify review-bot findings, land fixes on the default branch, and close the issues.
 disable-model-invocation: true
 argument-hint: "Optional issue numbers or a label (defaults to the project's review-bot label, else ai-review)"
 allowed-tools: "Bash(gh repo view *) Bash(gh label list *) Bash(gh issue view *) Bash(gh issue list *) Bash(gh issue comment *) Bash(gh issue close *) Bash(bash ${CLAUDE_PLUGIN_ROOT}/skills/laravel-herd-worktrees/scripts/scratch-db.sh register *) Bash(bash ${CLAUDE_PLUGIN_ROOT}/skills/laravel-herd-worktrees/scripts/bootstrap-worktree.sh *)"
@@ -59,8 +59,10 @@ Completion criterion: every finding in the working set has a line, and the secon
 
 ## 3. Fix the legit ones
 
-Work on a new branch `fix/issues-<run>` from `origin/<default>`, always in a worktree
-([Branch or worktree](references/mechanics.md#branch-or-worktree)).
+First [check for existing fixes](references/mechanics.md#existing-fixes). Carry each
+matching open PR into step 4, even when it covers every finding and no new code is
+needed. For uncovered fixes, create `fix/issues-<run>` from `origin/<default>` in a
+[worktree](references/mechanics.md#branch-or-worktree).
 
 Per LEGIT finding: make the minimal change, with no drive-by refactors. Prove it per the
 `tdd` skill's [What needs a test](../tdd/SKILL.md#what-needs-a-test-and-what-proves-the-rest): a test for
@@ -76,41 +78,36 @@ its own database names and registers it by [Scratch databases](references/mechan
 A LEGIT finding you cannot fix (a secret rotation, infra, a human decision) keeps the
 issue OPEN; step 5 names the blocker.
 
-Completion criterion: every fixable LEGIT finding has a commit on `fix/issues-<run>`,
-with a green test where it needs one, and every unfixable one is named.
+Completion criterion: each LEGIT finding maps to a tested fix commit, an existing
+fix PR to land, or a named blocker.
 
 ## 4. Land the fixes
 
-An issue closes only when its `fixes #NNN` commit reaches `<default>`, so a local
-commit fixes nothing yet. Show the user the commits and the issues each one closes, say
-where they will go, and land them without asking: push to `<default>` by default; open a
-pull request instead when branch protection or the repo's rules forbid direct pushes. A
-user instruction in the input or the conversation ("open a PR", "keep them local")
-overrides both. The commands are in [Land](references/mechanics.md#land).
+**Land fixes on `<default>` without asking.** Show the commits, issues and destination.
+Push directly where allowed. Where PRs are required, open one and **continue through
+review and merge in this run**. Apply the same [landing steps](references/mechanics.md#land)
+to existing fix PRs. Merge each ready PR immediately, even on a rerun with no edits.
 
-Once they are landed, the main checkout is still the branch recorded at the start
-([The checkout stays](references/mechanics.md#the-checkout-stays)). Do the same check if the run stops early.
+Respect explicit delivery limits ("open a PR", "don't merge", "keep them local").
+Otherwise keep working through reviews, checks and fixable failures. An open PR or
+“awaiting merge” alone is never a blocker.
 
-Completion criterion: the commits are on `<default>`, in an open pull request, or kept
-local by the user's instruction, and `git branch --show-current` in the main checkout
-is still the starting branch.
+Completion criterion: fetch `origin` and verify each fix on `origin/<default>`.
+For every exception, identify the user's limit or the specific external blocker and
+what must change. Check [the starting branch](references/mechanics.md#the-checkout-stays)
+even on an early stop.
 
 ## 5. Post a disposition
 
-Post one comment per issue in the working set, with one bullet per finding
-(calls in [Disposition and close](references/mechanics.md#disposition-and-close)):
+Post one comment per issue, updating your prior disposition on reruns. Give each
+finding a bullet with its verdict and evidence (e.g. `Finding 1 (X): stale — superseded
+by <sha>`). See [Disposition and close](references/mechanics.md#disposition-and-close).
 
-```
-- Finding 1 (X): fixed in <sha>
-- Finding 2 (Y): stale — superseded by <sha>
-- Finding 3 (Z): auto-dismiss — <category>
-- Finding 4 (W): hallucination — symbol does not exist at claimed location
-```
-
-- Fixed on `<default>`: the push closed it; post the comment after.
+- Fixed on `<default>`: cite the landed SHA (the squash SHA for a squash merge).
+  If GitHub left the issue open, close it after confirming all LEGIT fixes landed.
 - Nothing legit: post the comment, then close the issue.
-- Fix in an open pull request or kept local: the issue stays open; the comment says where
-  the fix is.
+- Delivery limited or blocked: leave the issue open and name the PR or local commit
+  and the reason it could not land. Count only landed fixes as fixed.
 - A LEGIT finding you cannot fix: the issue stays open; the comment names the blocker.
 
 If you later find a misclassified finding, reopen the issue with a correction note.

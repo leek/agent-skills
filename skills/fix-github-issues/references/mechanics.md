@@ -21,6 +21,14 @@ gh issue list --state open --limit 50 --json number,title,labels
 
 When open issues exist but none carries the label (the label is missing here, or the repo names it differently), tell the user the open count and the labels in use, and ask which to work (a structured question ([harness-tools](../../harness-tools/SKILL.md)), otherwise in chat).
 
+## Existing fixes
+
+Check PRs linked in the issue and its comments. Also list open PRs targeting
+`<default>` with `gh pr list --base <default> --state open --limit 500 --json number,headRefName,closingIssuesReferences`
+(raise the limit if full). Inspect the current diff and commits. Match findings to
+actual fixes, including partial coverage. Resume each in-scope fix PR once. A mention
+alone gives no authority to merge unrelated work. Respect explicit merge holds.
+
 ## Branch or worktree
 
 Every run works in a worktree. Record the main checkout, then leave it there, clean tree included:
@@ -43,14 +51,30 @@ register it the moment you create it, per `laravel-herd-worktrees`'
 
 ## Land
 
-Run these git commands in the worktree. Push unless the repo's rules require pull requests. A push refused as a protected
+For new commits, run these commands in the worktree. Push unless the repo's rules require pull requests. A push refused as a protected
 branch (`GH006`, or "changes must be made through a pull request") means open one
 instead; a refusal is not a reason to retry with `--force`.
 
 - Push: `git push origin HEAD:<default>` (no `--force`). If it is refused because
   `origin/<default>` moved, rebase onto it, re-run the tests, and push again.
 - Pull request: `git push -u origin fix/issues-<run>`, then `gh pr create` with a body
-  in the `pr` skill's template (screenshots per its **Screenshots** section), plus one `fixes #NNN` line per issue. The issues close when it merges.
+  in the `pr` skill's template (screenshots per its **Screenshots** section). Add
+  `fixes #NNN` only where this PR lands the issue's last outstanding fix.
+
+For **both new and existing PRs**, unless the user limited delivery:
+
+1. Read the current head, diff, review bodies, threads and checks. Follow the repo's
+   review rules and the shared [merge gates](../../triage-github-pr/references/gh-mechanics.md#merge-gates).
+   Resolve actionable findings, validate changes and recheck the latest head.
+2. When clear, [merge the reviewed head](../../triage-github-pr/references/gh-mechanics.md#merge)
+   using the repo's method and `--match-head-commit`. Preserve branches. Recheck a
+   moved head. This workflow overrides the shared instruction to stop at auto-merge.
+   Follow the queue to a confirmed merge or a concrete blocker.
+3. Confirm `gh pr view N --json state,mergeCommit` shows `MERGED`.
+
+After a push or merge, run `git fetch origin` and
+`git merge-base --is-ancestor <landed-sha> origin/<default>` using the merge commit
+or direct push SHA. Verify the fixes survived review edits.
 
 ## The checkout stays
 
@@ -65,9 +89,12 @@ The `fix/issues-<run>` branch stays in the worktree; it backs the pull request o
 
 ## Disposition and close
 
+On reruns, edit only your own matching disposition. Use `--edit-last` only if that
+disposition is still your latest comment. Leave an identical disposition alone.
+
 ```bash
 gh issue comment N --body-file <file>
-gh issue close N          # only when nothing in it was legit
+gh issue close N          # only when no LEGIT finding remains unresolved
 gh issue view N --json state
 ```
 
