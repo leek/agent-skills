@@ -552,6 +552,15 @@ fixtures; rule false; echo "$two_cop" > "$GH_FIX/timeline.json"; run state 7 --i
 eq "once by ruleset owes nothing" "$rc" 0
 fixtures; rule true; echo "[{\"event\":\"reviewed\",\"submitted_at\":\"2026-01-10T00:06:00Z\",\"commit_id\":\"old1\",\"user\":$cop}]" > "$GH_FIX/timeline.json"; run state 7 --in-flight --no-required
 eq "each push by ruleset owes head after one review" "$rc $(echo "$out" | jq -c '.[0].counted')" '1 ["owed Copilot: ruleset reviews each push, not aaa111 yet"]'
+pr7 '.state = "MERGED"'; run state 7 --in-flight --no-required
+eq "merged PR skips inferred Copilot review" "$rc $(echo "$out" | jq -c '.[0].counted')" '0 []'
+pr7 '.reviewRequests = [{"login":"copilot-pull-request-reviewer"}] | .statusCheckRollup += [{"name":"Copilot code review","status":"IN_PROGRESS"}]'
+echo '[{"content":"eyes","user":{"login":"copilot-pull-request-reviewer[bot]","type":"Bot"}}]' > "$GH_FIX/reactions.json"
+run state 7 --in-flight --no-required --check "Copilot code review"
+eq "merged PR skips explicit Copilot signals" "$rc $(echo "$out" | jq -c '.[0].counted')" '0 []'
+pr7 '.reviewRequests += [{"login":"alice"}]'
+run state 7 --in-flight --no-required
+eq "merged PR still waits for other reviewers" "$rc $(echo "$out" | jq -c '.[0].counted')" '1 ["reviewer alice"]'
 fixtures; rule false; echo "$two_cop" > "$GH_FIX/timeline.json"; run state 7; p=$(echo "$out" | jq -c '.[0].bot_modes')
 eq "mode from ruleset" "$p" '[{"reviewer":"Copilot","mode":"once","from":"ruleset"}]'
 fixtures; echo "[{\"event\":\"reviewed\",\"submitted_at\":\"2026-01-11T00:07:00Z\",\"commit_id\":\"old2\",\"user\":$cdx}]" > "$GH_FIX/timeline.json"; run state 7

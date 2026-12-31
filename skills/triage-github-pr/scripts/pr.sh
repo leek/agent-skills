@@ -64,6 +64,7 @@
 #   Counted: every requested reviewer, every bot `eyes` reaction, every review owed, a PR
 #   pushed, opened, or marked ready under PR_STATE_SETTLE seconds ago (default 120: bots take
 #   up to a minute to register one), and every pending required check. It skips the review-thread query.
+#   After merge, Copilot signals stay visible for diagnosis but never count toward a wait.
 #   --no-required leaves required checks out; --check <name> also counts that pending check,
 #   required or not (repeatable). `checks_pending` lists every pending check by name,
 #   counted or not: which one is a review bot's own is the caller's judgement.
@@ -407,11 +408,15 @@ query($owner: String!, $repo: String!, $pr: Int!, $head: String!, $base: String!
       | ([.statusCheckRollup[]? | select(outcome | IN("", "PENDING", "QUEUED", "IN_PROGRESS", "EXPECTED", "WAITING", "REQUESTED")) | (.name // .context)]
          | unique | map({name: ., required: required(.)})) as $pending
       | if $in_flight == 1 then
-          ([$reviewers[] | "reviewer \(.)"]
-           + [$reactions[0][]? | select(.content == "eyes") | "reaction \(.user) eyes"]
-           + [$owed[]? | "owed \(.reviewer): \(.why)"]
+          (.state == "MERGED") as $merged
+          | def wait_for: ($merged and (is_copilot or . == "copilot[bot]")) | not;
+          ([$reviewers[] | select(wait_for) | "reviewer \(.)"]
+           + [$reactions[0][]? | select(.content == "eyes" and (.user | wait_for)) | "reaction \(.user) eyes"]
+           + [$owed[]? | select(.reviewer | wait_for) | "owed \(.reviewer): \(.why)"]
            + (if $pushed_ago != null and $pushed_ago < $settle then ["settling: pushed, opened or marked ready \($pushed_ago)s ago"] else [] end)
-           + [$pending[] | select((.required == true and $no_required == 0) or (.name | IN($names | lines | .[]))) | "check \(.name)"]) as $counted
+           + [$pending[] | select((.required == true and $no_required == 0) or (.name | IN($names | lines | .[])))
+              | select(($merged and (.name | test("^(GitHub )?Copilot( code)? review($| / )"; "i"))) | not)
+              | "check \(.name)"]) as $counted
           | {pr: .number, in_flight: ($counted | length > 0), reviewers: $reviewers, bot_reactions: $reactions[0],
              reviews_owed: $owed, checks_pending: $pending, counted: $counted}
         else

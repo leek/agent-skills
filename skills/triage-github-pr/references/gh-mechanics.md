@@ -413,8 +413,10 @@ branching from an unmerged base.
 **Late-review sweep.** A review that was in flight at the merge lands after that one
 gather. So as the run's last GitHub step, after the last named PR and before clean-up,
 gather every PR this run merged once more (`pr.sh comments --since` its snapshot, and
-every review or comment dated after its merge). When a review is still in flight on one
-(`pr.sh state` on merged PRs reads the same), watch it first by
+every review or comment dated after its merge). After merge, collect any Copilot
+feedback already posted and never wait for it. Use `pr.sh state --in-flight --no-required`
+to decide whether to wait. Its `counted` list excludes Copilot on merged PRs even
+when `reviews_owed` still lists it. When another review is in flight, watch it first by
 [Taking the wait](#in-flight-signals), one wait for all of them, capped at 20 minutes.
 Classify what arrived; verified findings join that PR's
 follow-up PR (opened now if it had none). The report carries one line per merged PR:

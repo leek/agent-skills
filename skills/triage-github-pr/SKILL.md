@@ -360,6 +360,9 @@ main checkout, that checkout is back on the branch it started on (see
 
 ## 7. Clean up
 
+**Never wait for Copilot after merge.** Read any Copilot feedback already available
+when gathering late reviews. Keep the pre-merge review gates unchanged.
+
 Remove nothing while the PRs are in flight. After the last named PR, run the
 [late-review sweep](references/gh-mechanics.md#follow-up-pr) over every PR this run
 merged, then clean up what you
