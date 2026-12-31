@@ -213,6 +213,25 @@ Never reuse a checkout without proof that it is the PR head. Before the first ch
 
 A new worktree starts bare (no `vendor/`, no `.env`): make it runnable with `laravel-herd-worktrees`' **Bootstrap a bare worktree** section before running anything in it. Its last check proves `HEAD` equals `head_sha`, which also catches a helper that branched off the default branch.
 
+**Pin the checkout.** Record the chosen checkout's physical absolute root (`pwd -P`
+at its top level) and expected commit once per PR or parallel fixer. Start with
+the snapshot SHA or the fixer's assigned base. Advance it only after your own
+commit, merge or verified head refresh. Two checkouts can share a commit.
+
+Before each patch, set `root` and `expected` from that record, independent of the
+shell's current directory. Run this check in the patch's working directory:
+
+```bash
+test "$(git rev-parse --show-toplevel)" = "$root" &&
+  test "$(git rev-parse HEAD)" = "$expected"
+```
+
+On failure, restore the pinned working directory and recheck. If its head moved,
+refresh the PR before editing. Use absolute paths under that root for file tools.
+For relative patches, set the tool's working directory to the pinned root or
+chain the check and patch in one shell call with `&&`. If the tool cannot target
+that checkout, use `git -C "$root" apply` with a patch file.
+
 **Return the main checkout.** When a PR you checked out in the main checkout is done
 (merged, queued, or stopped), switch it back to what you recorded before the next PR:
 `git switch <branch>`, or `git switch --detach <sha>`. If git refuses, report it, and

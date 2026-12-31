@@ -40,7 +40,8 @@ in one message, in the background (dispatch in the background per [harness-tools
 with a fresh context and the full brief, keeping each id; Claude Code: `Task` with
 `run_in_background: true`, no `name`, its `description` starting `pr-<N>--fix-<k>`,
 keeping the returned `agentId`). Its brief gives the worktree
-path, its findings' step 4 lines with links, its file list, the repo's `AGENTS.md` /
+absolute path and starting SHA, the [checkout check](gh-mechanics.md#check-out-the-head-branch-safely)
+under **Pin the checkout**, its findings' step 4 lines with links, its file list, the repo's `AGENTS.md` /
 `CLAUDE.md`, and these rules:
 
 - Work only in that worktree. Call the Skill tool with `tdd` (otherwise follow
