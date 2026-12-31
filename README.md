@@ -41,7 +41,7 @@ The engineering pipeline is one straight line (**decide → spec → tickets →
 | `domain-modeling` | model | Build and sharpen a project's domain model: challenge terms against the glossary, resolve fuzzy language, stress-test concepts with concrete scenarios, and record GLOSSARY.md entries and ADRs the moment decisions land. |
 | `fix-ci-failures` | user | Read a branch's latest failed CI runs, triage each failure from its existing logs, and fix the real ones. |
 | `fix-github-issues` | user | Verify review-bot findings, land fixes on the default branch, and close the issues. |
-| `fix-nightwatch-issues` | user | Triage open Laravel Nightwatch production issues by root cause, fix the legit ones, and resolve them with evidence. |
+| `fix-nightwatch-issues` | user | Triage open Laravel Nightwatch issues in every environment by root cause, fix the legit ones, and resolve them with evidence. |
 | `fix-posthog-issues` | user | Triage active PostHog error-tracking issues by root cause, fix the legit ones, and resolve or suppress the rest. |
 | `grill-me` | user | Run a grilling session: the user wants their plan, decision, or idea stress-tested one question at a time. |
 | `grill-with-docs` | user | Run a grilling session with domain-modeling alongside, capturing terms in GLOSSARY.md and decisions as ADRs while they land. |

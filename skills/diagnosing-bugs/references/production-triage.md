@@ -30,7 +30,9 @@ Completion criterion: every issue has a line.
 
 ## 3. Fix each LEGIT group at the right layer
 
-The symptom rarely points at the layer that needs the fix; the tracker skill lists its layers. App logic is proved per the `tdd` skill's [What needs a test](../../tdd/SKILL.md#what-needs-a-test-and-what-proves-the-rest). Make the minimal change and verify it locally where you can; for infra that cannot run locally, say so plainly.
+The symptom rarely points at the layer that needs the fix; the tracker skill lists its layers. App logic is proved per the `tdd` skill's [What needs a test](../../tdd/SKILL.md#what-needs-a-test-and-what-proves-the-rest). Make the smallest change that stops the failure from coming back, and verify it locally where you can; for infra that cannot run locally, say so plainly.
+
+**Close the recurrence in the same run.** When you know another path to the same failure after your fix, fix that path too, without offering it first. Ask (a structured question ([harness-tools](../../harness-tools/SKILL.md)), otherwise in chat) only when closing it changes what the product does, and then build the answer in this run.
 
 Commit one logical fix per commit, per the `commit` skill's [Staging](../../commit/SKILL.md#staging) and [Subject](../../commit/SKILL.md#subject), and list every tracker id the commit covers in its body (`<Tracker>: <id>, <id>`). **Use plain refs only, never `fixes #NNN`**: a GitHub auto-close keyword would close an unrelated GitHub issue with the same number.
 

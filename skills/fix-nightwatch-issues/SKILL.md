@@ -1,6 +1,6 @@
 ---
 name: fix-nightwatch-issues
-description: Triage open Laravel Nightwatch production issues by root cause, fix the legit ones, and resolve them with evidence.
+description: Triage open Laravel Nightwatch issues in every environment by root cause, fix the legit ones, and resolve them with evidence.
 disable-model-invocation: true
 argument-hint: "Optional issue numbers or a type filter (exception, route, job, command, scheduled_task); defaults to all open issues"
 compatibility: "Requires the Laravel Nightwatch MCP server"
@@ -14,7 +14,7 @@ Follow the shared [production triage](../diagnosing-bugs/references/production-t
 
 ## 0. Resolve the target
 
-Read [`references/nightwatch-mcp.md`](references/nightwatch-mcp.md) before your first Nightwatch call. It covers finding the application and the production environment, the issue tools, an issue that will not load, and the resolve calls. The working set is the `open` issues of the production environment, ordered by last seen.
+Read [`references/nightwatch-mcp.md`](references/nightwatch-mcp.md) before your first Nightwatch call. It covers finding the application and its environments, the issue tools, an issue that will not load, and the resolve calls. The working set is the `open` issues of **every** environment (production, demo, staging), production first, each environment ordered by last seen. The environment the project context names says which one is production; it does not narrow the set. Only the user's arguments do.
 
 An issue whose detail will not load is a problem with that one issue's payload, not with the environment. Work from its list summary and the other issues in its group, and name it as unread in the report.
 
@@ -49,7 +49,7 @@ The commit body lists refs as `Nightwatch: #106, #107-#115`.
 
 ## 4. Resolve in Nightwatch
 
-The working-set read is `list_issues` with status `open`. For each fixed issue still open, comment with the root cause and the fix sha, then set it to `resolved`. A LEGIT issue blocked on an operator stays `open`, with a comment naming its blocker.
+The working-set read is `list_issues` with status `open`, once per environment. For each fixed issue still open, comment with the root cause and the fix sha, then set it to `resolved`. A LEGIT issue blocked on an operator stays `open`, with a comment naming its blocker.
 
 ## 5. Offer a deploy re-check
 

@@ -128,13 +128,13 @@ and output format are in
   only for your own same-repo PR, never forks or other authors), and `code_review.model`
   matches your current model: fetch the head (`git fetch origin <head>`) and verify
   `git merge-base --is-ancestor <code_review.head> <head_sha>` holds.
-  - When `git log --no-merges --format=%H <code_review.head>..<head_sha> ^origin/<base> -- ':!.scratch/'`
+  - When `git log --no-merges --format=%H <code_review.head>..<head_sha> '^origin/<base>' -- ':!.scratch/'`
     prints nothing (no new non-`.scratch/` commits of the PR's own since `code-review`;
     a base merge from `gh pr update-branch` is left out), skip dispatching
     `pr-reviewer` and record `Self: skipped (code-review covered <code_review.head> on
     <model>)` against `<head_sha>`. Codex and Copilot provide the model-independent pass.
   - When it prints commits, narrow `pr-reviewer` to them, in the brief's re-review form
-    (`git log -p --no-merges <code_review.head>..<head_sha> ^origin/<base>`), with its
+    (`git log -p --no-merges <code_review.head>..<head_sha> '^origin/<base>'`), with its
     workflow-coverage pass over the newly changed invariants.
 - **Otherwise** (no trusted `code_review`, a different model or harness, non-ancestor or
   unverifiable commit, or `exhaustive` mode): review the full `<base-sha>...<head-sha>`
@@ -374,8 +374,12 @@ worktree and databases without asking; a worktree git refused, and those of a st
 run is waiting on it (`PushNotification` where available, otherwise the question in
 chat is the signal).
 
-Anything you did not create is never touched. Name what stays in the report, so the
-user's next `repository-cleanup` run offers it once the merge lands.
+Anything you did not create stays, with one exception you ask about: a worktree that has
+a merged PR's head branch checked out. When `git -C <worktree> status --porcelain` prints
+nothing and its `HEAD` is the merged head or an ancestor of it, add it to that same one
+question, saying this run did not create it. Remove it only when the answer selects it;
+with no answer, keep it. Name what stays in the report, so the user's next
+`repository-cleanup` run offers it once the merge lands.
 
 Completion criterion: every merged PR has its late-review line in the report,
 everything you created for a merged PR is removed or named as refused, any question is answered, and the report names everything kept.

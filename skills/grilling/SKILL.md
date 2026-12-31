@@ -33,6 +33,8 @@ The user's attention is the scarcest thing in the session, so a question has to 
 
 Only a decision that survives all three rungs is a question.
 
+**Trace the existing feature first.** Before the first question about a feature, read the code that does the nearest thing today, end to end: its entry point, its models and settings, and what it already decides (roles, order, permissions, notifications). Open the session with that trace in two or three sentences: what already exists, and the exact gap the request leaves. Ask only about the gap. When the topic has no code yet, say that instead.
+
 ## What still earns a question
 
 Ask only about what the user's own context can settle:

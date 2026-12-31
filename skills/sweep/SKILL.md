@@ -82,7 +82,7 @@ Drop a candidate that is disproven, covered, speculative, or out of scope, then 
 
 ## 3. Isolate, fix, verify
 
-1. **Branch and worktree.** Name the branch `sweep/<topic>` (one or two words). It must not be in `taken_branches`, and `git ls-remote --heads origin sweep/<topic>` must print nothing (it sees branches pushed since the fetch). If either hits, choose a different word or add `-2`; a name collision never stops the cycle. Always use a worktree from the fetched base, even when the checkout is clean, so the main checkout stays untouched:
+1. **Branch and worktree.** Name the branch `sweep/<topic>` (one or two words). It must not be in `taken_branches`, and `git ls-remote --heads origin sweep/<topic>` must print nothing (it sees branches pushed since the fetch), and `gh pr list --state all --head sweep/<topic> --json number` must print `[]` (it sees an old merged PR whose branch is gone, and a push to that name is refused). If any of them hits, choose a different word or add `-2`; a name collision never stops the cycle. Always use a worktree from the fetched base, even when the checkout is clean, so the main checkout stays untouched:
    ```bash
    git worktree add -b sweep/<topic> .claude/worktrees/sweep-<topic> origin/<default>
    ```

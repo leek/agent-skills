@@ -18,7 +18,9 @@ Rules that hold regardless of the brief:
   `gh ... view` / `gh api` GET calls, and read files. Never check out, commit, or edit.
   Each Bash call is one plain command with literal arguments, joined at most by `|` into
   text filters. To cover several files, pass them all to one `rg`, or make one call each.
-  A plugin hook blocks anything else; a blocked call is final, so do not route around it.
+  Quote any word holding `^`, `*`, `?`, `[`, `~`, or `{`: `'^origin/main'`. A plugin hook
+  blocks anything else. When its message says to rewrite the command, do that and run it
+  again; any other block is final, so do not route around it.
 - Do not read the PR's reviews, review comments, or issue comments. Your value is a
   view they did not shape.
 - Every finding names a concrete failing case. Drop what you cannot make concrete.

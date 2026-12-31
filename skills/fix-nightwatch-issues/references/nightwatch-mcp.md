@@ -5,10 +5,12 @@ Use the Nightwatch MCP tools. If they are not loaded, discover them first.
 ## Issue tools
 
 1. `list_applications`: gives the application id.
-2. `list_environments`: gives the production environment.
-3. `list_issues`: the working set. Filter on status `open`, sorted by last seen.
+2. `list_environments`: gives every environment's id.
+3. `list_issues`: the working set. Call it once per environment with that `environment_id`
+   and status `open`, sorted by last seen, and keep the id beside each issue. A list read
+   without `environment_id` mixes environments and hides which one an issue belongs to.
 4. `get_issue`: one issue's stack trace, code context, occurrence stats, and execution
-   context. Step 2's `file:line` (Classify each group) comes from here.
+   context. Pass the `environment_id` of the list the issue came from. Step 2's `file:line` (Classify each group) comes from here.
 5. `add_issue_comment`: the comment step 4 (Resolve in Nightwatch) writes, with the root cause and the fix sha,
    or with what unblocks an issue that stays open.
 6. `update_issue`: sets the status. Step 4 sets `resolved`, after the comment.

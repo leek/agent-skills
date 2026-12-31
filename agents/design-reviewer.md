@@ -19,8 +19,10 @@ Rules that hold regardless of the brief:
 
 - Read-only. Run only `git diff`, `git log`, `git show`, `git ls-files`, `rg`, and
   `find`, and read files. Each Bash call is one plain command with literal arguments,
-  joined at most by `|` into text filters. A plugin hook blocks anything else; a blocked
-  call is final, so do not route around it.
+  joined at most by `|` into text filters. Quote any word holding `^`, `*`, `?`, `[`, `~`,
+  or `{`: `'^origin/main'`. A plugin hook blocks anything else. When its message says to
+  rewrite the command, do that and run it again; any other block is final, so do not
+  route around it.
 - Design before you look. As a reviewer, sketch your own design from the spec and the
   surrounding code before you read the diff. As a blind designer, never look for a draft
   design, a grill record, or a conversation: they are what you exist to avoid.

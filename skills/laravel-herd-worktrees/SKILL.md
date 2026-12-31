@@ -47,7 +47,7 @@ The drop keeps a name that is not registered, one a checkout still uses, one on 
 
 Without `--drop-databases`, `databases` lists what is still registered for the path once it is removed (`[]` when kept), and nothing is dropped.
 
-**What is left.** A calling skill removes without asking what it created whose work has landed, and lists each removal. It asks once only about the rest it created (a worktree git refused, unmerged or queued work): a structured question ([harness-tools](../harness-tools/SKILL.md)) with `multiSelect: true`, one option per item naming its worktree, branch, and databases, nothing pre-ticked, at most 4 per question and further questions for the rest; otherwise one yes/no question in chat: "Can I delete these too?". It removes only what the answer selects, by the steps above; on no, nothing. It skips the question when nothing is left, and names everything kept in its report for `repository-cleanup`.
+**What is left.** A calling skill removes without asking what it created whose work has landed, and lists each removal. It asks once only about the rest it created (a worktree git refused, unmerged or queued work), plus a merged PR's own worktree when the calling skill's clean-up says to offer it: a structured question ([harness-tools](../harness-tools/SKILL.md)) with `multiSelect: true`, one option per item naming its worktree, branch, and databases, nothing pre-ticked, at most 4 per question and further questions for the rest; otherwise one yes/no question in chat: "Can I delete these too?". It removes only what the answer selects, by the steps above; on no, nothing. It skips the question when nothing is left, and names everything kept in its report for `repository-cleanup`.
 
 ## Scratch database registry
 
