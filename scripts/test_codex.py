@@ -93,6 +93,10 @@ class Codex(unittest.TestCase):
             shutil.copyfile(script, fake)
             check(["bash", str(fake), arg], 2)
             check(command + ["extra"], 2)
+            tilde = f"~/.agents/skills/{rel}"
+            for word in (f"'{tilde}'", "\\" + tilde, tilde, os.path.relpath(script, self.repo)):
+                self.hook("PreToolUse", 2, agent_type=role, tool_name="Bash",
+                          tool_input={"command": f"bash {word} {shlex.quote(arg)}"})
             script.unlink()
             script.symlink_to(fake)
             check(command, 2)

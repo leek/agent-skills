@@ -26,16 +26,20 @@ PLUGIN_ROOT = os.path.dirname(os.path.dirname(os.path.realpath(__file__)))
 SESSION_NAME = re.compile(r"[\w-]+")
 
 
-def plugin_script(script: str, cwd: str, rel: str) -> bool:
-    real = os.path.realpath(os.path.join(cwd, os.path.expanduser(script)))
+def plugin_script(script: str, rel: str) -> bool:
+    # Absolute only: bash leaves a quoted `~` literal, and resolves a relative path from its own
+    # directory, so either could name a different file than the one checked here.
+    if not os.path.isabs(script):
+        return False
+    real = os.path.realpath(script)
     # The trusted path must stay inside the installation even if a script is replaced by a symlink.
     return real == os.path.join(PLUGIN_ROOT, rel) and os.path.isfile(real)
 
 
-def check_bash_script(args: list[str], cwd: str, rel: str) -> list[str]:
+def check_bash_script(args: list[str], rel: str) -> list[str]:
     """`bash <this plugin's rel> [args]`, nothing before the script. Returns the script's args."""
-    if not args or args[0].startswith("-") or not plugin_script(args[0], cwd, rel):
-        raise Blocked(f"`bash` runs only this plugin's {rel} ({os.path.join(PLUGIN_ROOT, rel)})")
+    if not args or args[0].startswith("-") or not plugin_script(args[0], rel):
+        raise Blocked(f"`bash` runs only this plugin's {rel}, by absolute path ({os.path.join(PLUGIN_ROOT, rel)})")
     return args[1:]
 
 
@@ -123,7 +127,7 @@ def session_miner(cwd: str) -> Callable[[str, list[str]], bool]:
     def extra(name: str, args: list[str]) -> bool:
         if name != "bash":
             return False
-        rest = check_bash_script(args, cwd, "skills/retro/scripts/extract-signal.sh")
+        rest = check_bash_script(args, "skills/retro/scripts/extract-signal.sh")
         if len(rest) != 1 or rest[0].startswith("-"):
             raise Blocked("`extract-signal.sh` takes one log path")
         return True
@@ -184,7 +188,7 @@ def check_npm(args: list[str]) -> None:
 def dependency_auditor(cwd: str) -> Callable[[str, list[str]], bool]:
     def extra(name: str, args: list[str]) -> bool:
         if name == "bash":
-            rest = check_bash_script(args, cwd, "skills/dependency-audit/scripts/audit.sh")
+            rest = check_bash_script(args, "skills/dependency-audit/scripts/audit.sh")
             if rest not in ([], ["composer"], ["npm"]):
                 raise Blocked("`audit.sh` takes composer, npm, or nothing")
             return True
