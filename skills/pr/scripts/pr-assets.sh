@@ -9,6 +9,8 @@
 #       folder. Each file is stored as <content hash>-<name>, so a re-shot image never
 #       replaces an earlier one another PR body still shows. A push that loses a race retries
 #       (3 attempts).
+#   pr-assets.sh check <pr-number> <upload-output>
+#       Read the published Evidence section and require every uploaded image line.
 #   pr-assets.sh plan [--days N]
 #       Change nothing; list the folders. A folder is a candidate only when every PR whose head
 #       branch maps to it is merged or closed more than N days ago (default 90), or, with no
@@ -40,7 +42,7 @@ REF=refs/heads/pr-assets
 FOLDER_JQ='def folder: gsub("[^A-Za-z0-9._-]"; "-");'
 
 usage() {
-  echo "usage: pr-assets.sh upload <pr-branch> <image>... | plan [--days N] | prune [--days N] --tip <sha> --drop <folder>..." >&2
+  echo "usage: pr-assets.sh upload <pr-branch> <image>... | check <pr-number> <upload-output> | plan [--days N] | prune [--days N] --tip <sha> --drop <folder>..." >&2
   exit 2
 }
 
@@ -263,8 +265,24 @@ cmd_plan_or_prune() { # <plan|prune> [args]
     freed_bytes: (map(select(.folder as $f | $drop | index($f) != null) | .bytes) | add // 0)}' "$tmp/rows"
 }
 
+cmd_check() {
+  [ "$#" = 2 ] && [[ "$1" =~ ^[0-9]+$ ]] || usage
+  gh pr view "$1" --json body > "$tmp/pr.json"
+  jq -e --rawfile links "$2" '
+    ($links | split("\n") | map(select(length > 0))) as $images |
+    if ($images | length) == 0 or any($images[]; startswith("![") | not)
+    then error("expected screenshot lines from upload") else . end |
+    (.body | gsub("\r"; "") | split("\n## ") |
+      map(sub("^## "; "") | select(startswith("Evidence\n"))) | first // "") as $evidence |
+    [$images[] | select(. as $image | $evidence | contains($image) | not)] as $missing |
+    if ($missing | length) > 0 then error("missing from Evidence: " + ($missing | join(", ")))
+    else {screenshots: ($images | length)} end
+  ' "$tmp/pr.json"
+}
+
 case "${1:-}" in
   upload) shift; cmd_upload "$@" ;;
+  check) shift; cmd_check "$@" ;;
   plan|prune) cmd_plan_or_prune "$@" ;;
   *) usage ;;
 esac

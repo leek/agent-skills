@@ -24,6 +24,11 @@ cat > "$t/bin/gh" <<'STUB'
 case "$1" in
   repo) echo owner/repo ;;
   pr)
+    if [ "$2" = view ]; then
+      [ "$3 $4 $5" = "42 --json body" ] || exit 2
+      jq -Rs '{body: .}' "$STUB_BODY"
+      exit
+    fi
     if [ -n "$STUB_RACE" ] && [ ! -s "$STUB_RACED" ]; then
       cur=$(git --git-dir="$STUB_RACE" rev-parse refs/heads/pr-assets)
       c=$(git --git-dir="$STUB_RACE" commit-tree "$cur^{tree}" -p "$cur" -m 'racing upload')
@@ -75,6 +80,15 @@ case "$out" in
 esac
 [ "$(printf '%s\n' "$out" | grep -c '^!\[')" = 2 ] || fail "one Markdown line per image: $out"
 ok "upload creates pr-assets and prints one encoded link per image"
+
+export STUB_BODY="$t/body"
+printf '%s\n' "$out" > "$t/links"
+printf '## Evidence\r\n%s\n## Merge Danger\n' "$out" > "$STUB_BODY"
+bash "$script" check 42 "$t/links" || fail "published screenshots"
+printf '## Evidence\n%s\n## Merge Danger\n%s\n' "${out%%$'\n'*}" "$out" > "$STUB_BODY"
+if bash "$script" check 42 "$t/links" 2>/dev/null; then fail "missing second screenshot in Evidence"; fi
+if bash "$script" check 42 /dev/null 2>/dev/null; then fail "empty upload output"; fi
+ok "check requires every uploaded image under Evidence"
 
 # Same UTF-8 branch in a UTF-8 locale lands in the same folder; later uploads keep earlier ones.
 LC_ALL=en_US.UTF-8 bash "$script" upload 'feat/café' "$t/shot.png" > /dev/null 2>&1 || fail "UTF-8 locale upload"
