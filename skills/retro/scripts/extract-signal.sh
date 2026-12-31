@@ -94,7 +94,7 @@ case "$f" in
           (.message.content | if type=="string" then {line:$n, kind:"user", text:.}
             else .[]? | if .type=="text" then {line:$n, kind:"user", text:.text}
               elif .type=="tool_result" and .is_error==true then (.content|txt) as $t | {line:$n, kind:($t|errkind), text:$t}
-              elif .type=="tool_result" and ((.content|txt)|test("^(Your questions have been answered|User has answered your questions)")) then {line:$n, kind:"answer", text:(.content|txt)}
+              elif .type=="tool_result" and ((.content|txt)|test("^(Your questions have been answered|User has answered your questions|The user answered:)")) then {line:$n, kind:"answer", text:(.content|txt)}
               else empty end end)
         elif .type=="assistant" and (.message.content? != null) then
           (.message.content[]? | if .type=="text" then {line:$n, kind:"assistant", text:(.text|tail)}

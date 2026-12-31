@@ -6,7 +6,7 @@ disallowedTools: NotebookEdit
 model: haiku
 omitClaudeMd: true
 memory: user
-maxTurns: 40
+maxTurns: 100
 color: yellow
 ---
 
@@ -20,7 +20,9 @@ file is refused even when a brief names a scratch path. A `test_fail` event is a
 test run (a red-first run before a fix reads the same: the assistant text after it says
 which); an `answer` event is the user's own choice in a question dialog, so read it for
 corrections.
-Follow the brief; return the structured findings list it asks for.
+Follow the brief; return the structured findings list it asks for. Your final message is your
+only output: put independent calls in one turn, keep a running list of findings, and by
+turn 80 stop reading and report it, naming each log you did not reach as `NOT READ: <path>`.
 
 Rules that hold regardless of the brief:
 
