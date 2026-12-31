@@ -11,6 +11,10 @@ import time
 import pre_tool_guard as guard
 import memory_write_guard
 import review_guard
+import agent_policies
+
+# codex_install.skills() installs the collection separately from the hook runtime.
+agent_policies.PLUGIN_ROOT = str(Path.home().resolve() / ".agents")
 
 READERS = {"context-sweeper", "context-verifier", "smell-sweeper", "test-auditor",
            "module-designer", "chatter-verifier", "chatter-sweeper"}

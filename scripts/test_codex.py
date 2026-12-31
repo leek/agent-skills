@@ -1,6 +1,7 @@
 """Offline compatibility tests. No real profile, cloud calls, or paid model turns."""
 import json
 import os
+import shlex
 from pathlib import Path
 import shutil
 import subprocess
@@ -70,6 +71,31 @@ class Codex(unittest.TestCase):
         for role in (self.codex/"agents").glob("*.toml"):
             self.assertTrue(role.stem+": {" in prompt, role.stem)
         self.assertTrue(json.loads(self.call("codex","mcp","get","leek-skills","--json"))["enabled"])
+
+    def test_installed_role_scripts(self):
+        log = self.repo / "sample.jsonl"
+        log.write_text(json.dumps({"type": "user", "message": {"role": "user", "content": "hello"}}) + "\n")
+        for role, rel, arg in [
+            ("session-miner", "retro/scripts/extract-signal.sh", str(log)),
+            ("dependency-auditor", "dependency-audit/scripts/audit.sh", "npm"),
+        ]:
+            script = self.home / ".agents/skills" / rel
+            self.assertTrue(script.is_file())
+            command = ["bash", str(script), arg]
+            def check(argv, code):
+                self.hook("PreToolUse", code, agent_type=role, tool_name="Bash",
+                          tool_input={"command": shlex.join(argv)})
+            check(command, 0)
+            if role == "session-miner":
+                self.assertEqual(json.loads(self.call(*command))["text"], "hello")
+            fake = self.repo / "skills" / rel
+            fake.parent.mkdir(parents=True)
+            shutil.copyfile(script, fake)
+            check(["bash", str(fake), arg], 2)
+            check(command + ["extra"], 2)
+            script.unlink()
+            script.symlink_to(fake)
+            check(command, 2)
 
     def test_hooks(self):
         cmd = dict(tool_name="Bash",tool_input=dict(command="touch example"))

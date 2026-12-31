@@ -28,7 +28,8 @@ SESSION_NAME = re.compile(r"[\w-]+")
 
 def plugin_script(script: str, cwd: str, rel: str) -> bool:
     real = os.path.realpath(os.path.join(cwd, os.path.expanduser(script)))
-    return real == os.path.realpath(os.path.join(PLUGIN_ROOT, rel))
+    # The trusted path must stay inside the installation even if a script is replaced by a symlink.
+    return real == os.path.join(PLUGIN_ROOT, rel) and os.path.isfile(real)
 
 
 def check_bash_script(args: list[str], cwd: str, rel: str) -> list[str]:
